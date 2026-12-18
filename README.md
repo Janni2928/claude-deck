@@ -14,6 +14,7 @@ Dein Stream Deck zeigt an, wenn Claude eine Freigabe braucht. Ein Tastendruck gi
 | **Anfrage-Details** | zur nächsten Anfrage blättern (zeigt den ganzen Befehl) | Claude öffnen |
 | **Pause** | Stream Deck stumm schalten – Claude fragt wieder selbst | – |
 | **Statistik** | Zeitraum wechseln (Heute / 7 Tage / Gesamt) | – |
+| **Nutzung** | Tokens anzeigen: Heute → 5-Stunden-Fenster → 7 Tage | – |
 | **Drehregler** (Stream Deck +) | drehen = blättern, drücken = freigeben, tippen = ablehnen, lang tippen = öffnen | |
 
 Was kurz und lang drücken machen, kannst du bei jeder Taste im Menü frei einstellen.
@@ -22,11 +23,13 @@ Was kurz und lang drücken machen, kannst du bei jeder Taste im Menü frei einst
 
 ## Das Menü (Taste in der Stream Deck App anklicken)
 
-- **Live-Vorschau** aller Tasten und eine Liste der wartenden Anfragen
-- **Taste**: kurz/lang belegen, Blinken, „erst bei Anfrage aufploppen“, Details, Countdown
-- **Allgemein**: Farbthema, Ton bei Anfrage (mit Vorhören), was „Claude öffnen“ startet, Wartezeit
+- **Kopf**: Status, Pause-Schalter und auf einen Blick: Tokens heute, Restzeit im 5-Stunden-Fenster, Freigaben heute
+- **Taste**: große Vorschau der angeklickten Taste, kurz/lang belegen, Anzeige-Schalter, Live-Vorschau aller Claude-Tasten
+- **Nutzung**: Tokens heute / 5 h / 7 Tage / 30 Tage / gesamt mit Balkendiagramm (Maus drüber = genauer Wert), 5-Stunden-Fenster mit Restzeit, Aufteilung nach Projekt, Modell und Token-Art
 - **Verlauf**: Statistik (freigegeben / abgelehnt / Ø Reaktionszeit / häufigstes Werkzeug) und die letzten Anfragen
-- **Setup**: Verbindung mit einem Klick, Test-Anfragen, Pause-Schalter oben im Kopf
+- **Optionen**: Verbindung mit einem Klick, Test-Anfragen, Farbthema, Ton (mit Vorhören), was „Claude öffnen“ startet, Wartezeiten
+
+Die Nutzung wird aus den lokalen Claude-Code-Verläufen (`~/.claude/projects`) gelesen – nichts verlässt deinen PC. Gezählt wird Claude Code auf diesem Rechner, nicht Chats im Browser. Im Terminal geht's auch: `npm run usage`.
 
 ## Einrichten (einmalig)
 

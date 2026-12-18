@@ -7,6 +7,10 @@ import assert from "node:assert/strict";
 import { hub } from "../src/state.js";
 import { startServer } from "../src/server.js";
 import { recent, stats } from "../src/history.js";
+import { compact, scanUsage, usageSummary } from "../src/usage.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 const PORT = 27699;
 const HOOK = process.argv[2];
@@ -137,6 +141,45 @@ await test("Plugin aus → Hook beendet sich sofort ohne Ausgabe", async () => {
 	p.stdin.end("{}");
 	await new Promise((r) => p.on("close", r));
 	assert.equal(out, "");
+});
+
+await test("Nutzung: zählt Tokens, entfernt Doppelte, liest nur Neues nach", async () => {
+	const dir = path.join(os.homedir(), ".claude", "projects", "C--demo");
+	fs.mkdirSync(dir, { recursive: true });
+	const file = path.join(dir, "s1.jsonl");
+	const now = new Date().toISOString();
+	const line = (id: string, out: number, tools = 0) =>
+		JSON.stringify({
+			type: "assistant",
+			timestamp: now,
+			sessionId: "s1",
+			cwd: "C:/Projekte/demo",
+			message: {
+				id,
+				model: "claude-opus-5-5",
+				content: Array.from({ length: tools }, () => ({ type: "tool_use" })),
+				usage: { input_tokens: 10, output_tokens: out, cache_creation_input_tokens: 5, cache_read_input_tokens: 1000 },
+			},
+		});
+	// msg_a kommt zweimal vor (zwei Inhaltsblöcke derselben Antwort), dazu eine halbe Zeile am Ende
+	fs.writeFileSync(file, [line("msg_a", 100, 1), line("msg_a", 100, 1), line("msg_b", 50)].join("\n") + "\n" + '{"type":"assis');
+	await scanUsage();
+	let u = usageSummary("today");
+	assert.equal(u.messages, 2);
+	assert.equal(u.tokens, 10 + 100 + 5 + 10 + 50 + 5);
+	assert.equal(u.cacheRead, 2000);
+	assert.equal(u.tools, 2);
+	assert.equal(u.projects[0].name, "demo");
+	assert.equal(u.models[0].name, "Opus 5.5");
+	assert.ok(u.window.active);
+
+	// Rest der halben Zeile + neue Antwort anhängen → nur das Neue wird gezählt
+	fs.writeFileSync(file, [line("msg_a", 100, 1), line("msg_a", 100, 1), line("msg_b", 50), line("msg_c", 7)].join("\n") + "\n");
+	await scanUsage();
+	u = usageSummary("today");
+	assert.equal(u.messages, 3);
+	assert.equal(compact(3_456_789), "3,5 M");
+	assert.equal(compact(12_300), "12,3 k");
 });
 
 const s = stats("all");

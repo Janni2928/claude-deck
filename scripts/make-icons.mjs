@@ -34,7 +34,10 @@ write("keys/open", decode(draw.openKey(false, true)));
 write("keys/info", decode(draw.infoKey(undefined, { tool: "", project: "" }, "idle")));
 write("keys/pause", decode(draw.pauseKey(false)));
 write("keys/stats", decode(draw.statsKey({ allowed: 12, denied: 3, total: 15, avgMs: 2400 }, "Heute")));
-write("keys/dial", Buffer.from(draw.dialCanvas(sample, "working", { tool: "", project: "" }, false, 0).split(",")[1], "base64").toString("utf8"));
+const demoSeries = [2, 5, 3, 8, 6, 9, 4].map((v) => ({ value: v * 1e5 }));
+const compactDemo = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " M" : Math.round(n / 1e3) + " k");
+write("keys/usage", decode(draw.usageKey({ tokens: 3_700_000, messages: 412, series: demoSeries, window: { active: false, end: 0 } }, "7 Tage", compactDemo, false)));
+write("keys/dial",Buffer.from(draw.dialCanvas(sample, "working", { tool: "", project: "" }, false, 0).split(",")[1], "base64").toString("utf8"));
 
 // ---------- Galerie aller Zustände (nur zum Anschauen, nicht im Plugin) ----------
 if (process.argv.includes("--gallery")) {
@@ -85,7 +88,8 @@ write("list/open", line(`<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 
 write("list/info", line(`<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>`));
 write("list/pause", line(`<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>`));
 write("list/stats", line(`<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>`));
-write("list/dial", line(`<circle cx="12" cy="12" r="8"/><path d="M12 4v4"/><path d="M3 12a9 9 0 0 1 2-5.6M21 12a9 9 0 0 0-2-5.6"/>`));
+write("list/usage", line(`<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>`));
+write("list/dial",line(`<circle cx="12" cy="12" r="8"/><path d="M12 4v4"/><path d="M3 12a9 9 0 0 1 2-5.6M21 12a9 9 0 0 0-2-5.6"/>`));
 
 // ---------- Plugin- und Kategorie-Icon ----------
 const sparkFill = (cx, cy, r, color) =>

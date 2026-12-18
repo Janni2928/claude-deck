@@ -370,6 +370,42 @@ export function statsKey(s: { allowed: number; denied: number; total: number; av
 	);
 }
 
+// ---------- Nutzung (Tokens) ----------
+
+export function usageKey(
+	u: { tokens: number; messages: number; series: { value: number }[]; window: { active: boolean; end: number } },
+	rangeLabel: string,
+	compactNum: (n: number) => string,
+	isWindow: boolean,
+): string {
+	const vals = u.series.map((s) => s.value);
+	const max = Math.max(1, ...vals);
+	const n = vals.length;
+	const gap = 2;
+	const w = (120 - gap * (n - 1)) / n;
+	const bars = vals
+		.map((v, i) => {
+			const h = Math.max(v ? 3 : 1.5, (v / max) * 30);
+			return `<rect x="${(12 + i * (w + gap)).toFixed(1)}" y="${(132 - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(2, w / 2)}" fill="${T.accent}" opacity="${v ? 0.95 : 0.3}"/>`;
+		})
+		.join("");
+	let sub = `${u.messages} Antworten`;
+	if (isWindow) {
+		if (u.window.active) {
+			const min = Math.max(0, Math.round((u.window.end - Date.now()) / 60000));
+			sub = `noch ${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")} h`;
+		} else sub = "kein Fenster aktiv";
+	}
+	return svg(
+		background(T.bg2, T.bg) + shine() +
+			label(rangeLabel, 22, 14, T.light, 700) +
+			label(compactNum(u.tokens), 62, compactNum(u.tokens).length > 6 ? 28 : 34, C.text, 800) +
+			label("Tokens", 80, 12, C.muted, 600) +
+			label(sub, 97, 13, C.muted, 500) +
+			bars,
+	);
+}
+
 // ---------- Drehregler-Display (Stream Deck +) ----------
 
 export function dialCanvas(

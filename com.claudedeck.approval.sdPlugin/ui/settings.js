@@ -12,8 +12,10 @@ const BASE = {
 	pressAction: "approve",
 	holdAction: "none",
 	statsRange: "today",
+	usageRange: "today",
 };
 const KIND_DEFAULTS = {
+	usage: { pressAction: "none", holdAction: "none" },
 	status: { pressAction: "approve", holdAction: "open" },
 	approve: { pressAction: "approve", holdAction: "approveAll" },
 	always: { pressAction: "always", holdAction: "none" },
@@ -46,6 +48,7 @@ const KEY_INFO = {
 	info: ["Anfrage-Details", "Zeigt den ganzen Befehl. Drücken blättert zur nächsten Anfrage."],
 	pause: ["Pause", "Schaltet das Stream Deck stumm – Claude fragt dann wieder selbst."],
 	stats: ["Statistik", "Wie oft du freigegeben und abgelehnt hast."],
+	usage: ["Nutzung", "Deine Claude-Code-Nutzung in Tokens – heute, im 5-Stunden-Fenster oder der Woche."],
 	dial: ["Drehregler", "Für Stream Deck +: Anfragen mit einem Dreh durchblättern und entscheiden."],
 };
 
@@ -86,6 +89,8 @@ let keySettings = { ...BASE };
 let globals = { ...GLOBAL_DEFAULTS };
 let last = null; // letzter Status vom Plugin
 let statRange = "today";
+let uRange = "today";
+try { uRange = localStorage.getItem("cd-urange") || "today"; } catch {}
 let sounds = { off: "Aus", soft: "Sanft", ping: "Ping", chime: "Glocke", alert: "Hinweis", tada: "Tada" };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -105,6 +110,7 @@ const sparkSvg = (color) =>
 $("#spark").innerHTML = sparkSvg();
 $$(".deck figure").forEach((f) => (f.querySelector("img").src = `../imgs/keys/${f.dataset.kind}.svg`));
 $("#dialPreview").src = "../imgs/keys/dial.svg";
+$$(".seg").forEach((s) => s.style.setProperty("--n", $$("button", s).length));
 
 // Befehls-Auswahl
 $$(".cmds").forEach((el) => {
@@ -143,9 +149,10 @@ function applyTheme(name) {
 
 // ---------- Tabs ----------
 
-const TAB_ORDER = ["key", "general", "history", "setup"];
+const TAB_ORDER = ["key", "usage", "history", "options"];
 function showTab(name, remember = true) {
-	const i = Math.max(0, TAB_ORDER.indexOf(name));
+	if (!TAB_ORDER.includes(name)) name = "key";
+	const i = TAB_ORDER.indexOf(name);
 	$("#tabs").style.setProperty("--i", i);
 	$$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
 	$$(".tab").forEach((p) => p.classList.toggle("on", p.dataset.panel === name));
@@ -154,6 +161,10 @@ function showTab(name, remember = true) {
 $("#tabs").addEventListener("click", (e) => {
 	const b = e.target.closest("button");
 	if (b) showTab(b.dataset.tab);
+});
+$("#glance").addEventListener("click", (e) => {
+	const b = e.target.closest("[data-goto]");
+	if (b) showTab(b.dataset.goto);
 });
 let storedTab = null;
 try { storedTab = localStorage.getItem("cd-tab"); } catch {}
@@ -199,6 +210,7 @@ function setKind(k) {
 	const [title, hint] = KEY_INFO[k] || ["Diese Taste", ""];
 	$("#keyTitle").textContent = title;
 	$("#keyHint").textContent = hint;
+	$("#keyPreview").src = `../imgs/keys/${k}.svg`;
 	$$(".deck figure").forEach((f) => f.classList.toggle("me", f.dataset.kind === k));
 }
 
@@ -221,6 +233,7 @@ function renderAll() {
 	pb.classList.toggle("on", !!globals.paused);
 	pb.querySelector("span").textContent = globals.paused ? "Pausiert" : "Pause";
 	setControl($("#statRange"), statRange);
+	setControl($("#usageRange"), uRange);
 }
 
 function setControl(el, value) {
@@ -242,6 +255,7 @@ function showPreviews(previews) {
 		if (src) f.querySelector("img").src = src;
 	});
 	if (previews.dial) $("#dialPreview").src = previews.dial;
+	if (previews[kind]) $("#keyPreview").src = previews[kind];
 }
 
 // ---------- Eingaben ----------
@@ -293,6 +307,15 @@ $("#statRange").addEventListener("click", (e) => {
 	if (last) renderStats(last);
 });
 
+$("#usageRange").addEventListener("click", (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	uRange = b.dataset.value;
+	try { localStorage.setItem("cd-urange", uRange); } catch {}
+	renderAll();
+	if (last) renderUsage(last);
+});
+
 $("#pauseBtn").addEventListener("click", () => {
 	globals.paused = !globals.paused;
 	renderAll();
@@ -300,6 +323,7 @@ $("#pauseBtn").addEventListener("click", () => {
 	toast(globals.paused ? "Pausiert – Claude fragt jetzt wieder selbst." : "Wieder aktiv!", true);
 });
 $("#btnInstall").addEventListener("click", () => toPlugin({ cmd: "install" }));
+$("#btnInstallBanner").addEventListener("click", () => toPlugin({ cmd: "install" }));
 $("#btnUninstall").addEventListener("click", () => toPlugin({ cmd: "uninstall" }));
 $("#btnTest").addEventListener("click", () => toPlugin({ cmd: "test" }));
 $("#btnTestMulti").addEventListener("click", () => toPlugin({ cmd: "testMulti" }));
@@ -363,15 +387,14 @@ function onStatus(p) {
 	const done = [p.server, p.hookInstalled].filter(Boolean).length;
 	$("#setupProgress").textContent = done === 2 ? "Bereit" : done + " / 2";
 	$("#setupProgress").classList.toggle("done", done === 2);
-	$("#setupDot").classList.toggle("hidden", done === 2);
+	$("#optDot").classList.toggle("hidden", done === 2);
 	$("#hookPath").textContent = p.hookPath || "";
+	$("#connectBanner").classList.toggle("hidden", !p.server || !!p.hookInstalled);
 
-	// Erstes Öffnen ohne Verbindung → direkt zum Setup
-	if (!p.hookInstalled && !onStatus.jumped) {
-		onStatus.jumped = true;
-		showTab("setup", false);
-	}
+	const td = p.stats && p.stats.today;
+	$("#gApproved").textContent = td ? String(td.allowed) : "–";
 
+	renderUsage(p);
 	renderStats(p);
 	renderHistory(p.history || []);
 	if (p.message) toast(p.message.text, p.message.ok);
@@ -388,6 +411,137 @@ function renderStats(p) {
 	$(".r-bad").style.width = (s.denied / t) * 100 + "%";
 	$(".r-pass").style.width = (s.passed / t) * 100 + "%";
 }
+
+// ---------- Nutzung ----------
+
+const USAGE_TITLE = { today: "heute", window: "im 5-h-Fenster", week: "in 7 Tagen", month: "in 30 Tagen", all: "insgesamt" };
+
+function compact(n) {
+	const f = (v, s) => (v >= 100 ? Math.round(v).toString() : v.toFixed(1).replace(".", ",").replace(",0", "")) + s;
+	if (n >= 1e9) return f(n / 1e9, " Mrd");
+	if (n >= 1e6) return f(n / 1e6, " M");
+	if (n >= 1e3) return f(n / 1e3, " k");
+	return String(n || 0);
+}
+const full = (n) => Number(n || 0).toLocaleString("de-DE");
+const clock = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+function leftText(end) {
+	const min = Math.max(0, Math.round((end - Date.now()) / 60000));
+	return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")} h`;
+}
+
+function renderUsage(p) {
+	const all = p.usage || {};
+	const u = all[uRange];
+	const today = all.today;
+
+	// Kopfzeile
+	$("#gToday").textContent = today && today.ready ? compact(today.tokens) : "–";
+	const w = (u || today || {}).window;
+	if (w && w.active) {
+		$("#gWindow").textContent = leftText(w.end);
+		$("#gWindowSub").textContent = "Fenster übrig";
+	} else {
+		$("#gWindow").textContent = "–";
+		$("#gWindowSub").textContent = "kein Fenster aktiv";
+	}
+	if (!u) return;
+	if (!u.ready) {
+		$("#uTokens").textContent = "…";
+		$("#uSource").textContent = "Lese deine Claude-Verläufe …";
+		return;
+	}
+
+	// Kennzahlen
+	$("#uTokens").textContent = compact(u.tokens);
+	$("#uTokens").title = full(u.tokens) + " Tokens";
+	$("#uMsgs").textContent = full(u.messages);
+	$("#uSessions").textContent = full(u.sessions);
+	$("#uTools").textContent = full(u.tools);
+
+	// Balkendiagramm
+	const vals = u.series.map((s) => s.value);
+	const max = Math.max(0, ...vals);
+	const empty = !u.messages;
+	$("#uChart").classList.toggle("hidden", empty);
+	$("#uEmpty").classList.toggle("hidden", !empty);
+	const now = new Date();
+	const nowIdx =
+		uRange === "today" ? now.getHours()
+		: uRange === "window" && w && w.active ? Math.floor((Date.now() - w.start) / 3600000)
+		: vals.length - 1;
+	$("#uMax").textContent = max ? compact(max) : "";
+	$("#uBars").innerHTML = vals
+		.map((v, i) => `<div class="col${v ? "" : " zero"}${i === nowIdx ? " now" : ""}" data-i="${i}"><i style="height:${max ? (v / max) * 100 : 0}%"></i></div>`)
+		.join("");
+	const L = u.series.map((s) => s.label);
+	const mid = Math.floor((L.length - 1) / 2);
+	$("#uAxis").innerHTML = L.length ? `<span>${esc(L[0])}</span><span>${esc(L[mid])}</span><span>${esc(L[L.length - 1])}</span>` : "";
+	$("#uChart").setAttribute("aria-label", `Tokens ${USAGE_TITLE[uRange]}: ${full(u.tokens)}. Höchster Wert ${full(max)}.`);
+	renderUsage.series = u.series;
+
+	// 5-Stunden-Fenster
+	if (w && w.active) {
+		const pct = Math.min(100, ((Date.now() - w.start) / (w.end - w.start)) * 100);
+		$("#wState").textContent = "aktiv";
+		$("#wState").className = "state on";
+		$("#wFill").style.width = pct + "%";
+		$("#wStart").textContent = clock(w.start);
+		$("#wEnd").textContent = clock(w.end);
+		$("#wLeft").textContent = "noch " + leftText(w.end);
+		$("#wTokens").textContent = compact(w.tokens);
+		$("#wMsgs").textContent = full(w.messages);
+	} else {
+		$("#wState").textContent = "inaktiv";
+		$("#wState").className = "state";
+		$("#wFill").style.width = "0%";
+		$("#wStart").textContent = "–";
+		$("#wEnd").textContent = "–";
+		$("#wLeft").textContent = "startet mit deiner nächsten Nachricht";
+		$("#wTokens").textContent = "0";
+		$("#wMsgs").textContent = "0";
+	}
+
+	// Aufschlüsselung
+	const total = Math.max(1, u.tokens);
+	const blist = (items) =>
+		items.length
+			? items
+					.map((it) => {
+						const pct = Math.round((it.value / total) * 100);
+						return `<li><span class="n" title="${esc(it.name)}">${esc(it.name)}</span><span class="v">${compact(it.value)}<em>${pct} %</em></span><span class="track"><i style="width:${(it.value / total) * 100}%"></i></span></li>`;
+					})
+					.join("")
+			: `<li><span class="n" style="color:var(--dim)">Keine Daten</span></li>`;
+	$("#uProjects").innerHTML = blist(u.projects);
+	$("#uModels").innerHTML = blist(u.models);
+	$("#uKinds").innerHTML = blist([
+		{ name: "Ausgabe (Claude schreibt)", value: u.output },
+		{ name: "Eingabe (neu gelesen)", value: u.input },
+		{ name: "Cache-Aufbau", value: u.cacheWrite },
+	]);
+	$("#uCache").textContent = u.cacheRead
+		? `Zusätzlich ${compact(u.cacheRead)} Tokens aus dem Cache wiederverwendet – die sind sehr günstig und oben nicht mitgezählt.`
+		: "";
+	$("#uSource").textContent = `Zählt Claude Code auf diesem PC · aktualisiert ${ago(u.lastScan)} · alles bleibt lokal`;
+}
+
+// Tooltip im Diagramm
+$("#uBars").addEventListener("mousemove", (e) => {
+	const col = e.target.closest(".col");
+	const tip = $("#uTip");
+	const s = col && renderUsage.series && renderUsage.series[+col.dataset.i];
+	if (!s) return tip.classList.remove("show");
+	const label = /^\d+:00$/.test(s.label) ? `${s.label} – ${(parseInt(s.label) + 1) % 24}:00` : s.label;
+	tip.innerHTML = `<b>${full(s.value)} Tokens</b><span>${esc(label)}</span>`;
+	const chart = $("#uChart").getBoundingClientRect();
+	const c = col.getBoundingClientRect();
+	const half = tip.offsetWidth / 2;
+	const x = Math.min(chart.width - half, Math.max(half, c.left - chart.left + c.width / 2));
+	tip.style.left = x + "px";
+	tip.classList.add("show");
+});
+$("#uBars").addEventListener("mouseleave", () => $("#uTip").classList.remove("show"));
 
 function renderHistory(list) {
 	$("#historyEmpty").classList.toggle("hidden", list.length > 0);
@@ -428,9 +582,48 @@ function esc(s) {
 }
 
 // Zeitangaben aktuell halten
-setInterval(() => last && renderHistory(last.history || []), 30000);
+setInterval(() => {
+	if (!last) return;
+	renderHistory(last.history || []);
+	renderUsage(last);
+}, 30000);
 
 // ---------- Demo-Ansicht (ohne Stream Deck, z. B. „npm run ui“) ----------
+function demoUsage(now) {
+	const hour = 3600000;
+	const winStart = Math.floor((now - 2.2 * hour) / hour) * hour;
+	const window = { start: winStart, end: winStart + 5 * hour, tokens: 612000, messages: 64, active: true };
+	const mk = (labels, values, k) => {
+		const tokens = values.reduce((a, b) => a + b, 0);
+		return {
+			ready: true, tokens, input: Math.round(tokens * 0.04), output: Math.round(tokens * 0.31), cacheWrite: Math.round(tokens * 0.65),
+			cacheRead: tokens * 38, messages: Math.round(tokens / 9500), sessions: Math.max(1, Math.round(k * 2)), tools: Math.round(tokens / 7000),
+			series: labels.map((label, i) => ({ label, value: values[i] })),
+			projects: [
+				{ name: "claude-deck", value: Math.round(tokens * 0.46) },
+				{ name: "website", value: Math.round(tokens * 0.27) },
+				{ name: "notizen", value: Math.round(tokens * 0.15) },
+			],
+			models: [
+				{ name: "Opus 5.5", value: Math.round(tokens * 0.64) },
+				{ name: "Sonnet 5.5", value: Math.round(tokens * 0.33) },
+				{ name: "Haiku 5.5", value: Math.round(tokens * 0.03) },
+			],
+			window, lastScan: now - 12000,
+		};
+	};
+	const h = new Date(now).getHours();
+	const todayVals = Array.from({ length: 24 }, (_, i) => (i > h ? 0 : i < 9 ? 0 : [0, 40, 120, 210, 90, 0, 160, 260, 310, 180, 240, 280, 150, 60, 20][i - 9] * 1000 || 0));
+	const day = (o) => new Date(now - o * 86400000).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
+	return {
+		today: mk(Array.from({ length: 24 }, (_, i) => `${i}:00`), todayVals, 0.5),
+		window: mk(Array.from({ length: 5 }, (_, i) => `${new Date(winStart + i * hour).getHours()}:00`), [210000, 260000, 142000, 0, 0], 0.5),
+		week: mk([6, 5, 4, 3, 2, 1, 0].map(day), [820e3, 0, 1240e3, 560e3, 1910e3, 730e3, 1880e3], 4),
+		month: mk(Array.from({ length: 30 }, (_, i) => day(29 - i).slice(4)), Array.from({ length: 30 }, (_, i) => (i % 7 === 1 ? 0 : 300e3 + ((i * 7919) % 13) * 140e3)), 11),
+		all: mk(Array.from({ length: 12 }, (_, i) => "W" + (i + 1)), [0, 0, 0, 420e3, 900e3, 1.2e6, 800e3, 2.1e6, 1.6e6, 2.4e6, 3.1e6, 7.1e6], 22),
+	};
+}
+
 setTimeout(() => {
 	if (ws) return;
 	const q = new URLSearchParams(location.search);
@@ -445,7 +638,7 @@ setTimeout(() => {
 		port: 27632,
 		claude: "working",
 		activity: { tool: "Edit", project: "claude-deck" },
-		hookInstalled: true,
+		hookInstalled: q.get("hook") !== "0",
 		lastContact: now - 40000,
 		selected: 0,
 		globals,
@@ -458,6 +651,7 @@ setTimeout(() => {
 			week: { allowed: 82, denied: 11, passed: 9, total: 102, avgMs: 2900, topTool: "Edit" },
 			all: { allowed: 210, denied: 25, passed: 30, total: 265, avgMs: 3100, topTool: "Bash" },
 		},
+		usage: demoUsage(now),
 		history: [
 			{ t: now - 20000, tool: "Bash", detail: "git status", outcome: "allow" },
 			{ t: now - 90000, tool: "Write", detail: "README.md", outcome: "always" },

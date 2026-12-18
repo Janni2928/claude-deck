@@ -9,6 +9,7 @@ import {
 	PauseAction,
 	StatsAction,
 	StatusAction,
+	UsageAction,
 	tick,
 	view,
 } from "./actions.js";
@@ -18,6 +19,7 @@ import { ensureHook, hookInstalled, hookScriptPath, installHook, uninstallHook }
 import { clearHistory, recent, stats } from "./history.js";
 import { playSound, SOUNDS } from "./sound.js";
 import * as draw from "./render.js";
+import { compact, scanUsage, usageSummary } from "./usage.js";
 
 type JsonObject = Record<string, any>;
 
@@ -32,6 +34,7 @@ for (const a of [
 	new InfoAction(),
 	new PauseAction(),
 	new StatsAction(),
+	new UsageAction(),
 	new DialControl(),
 ]) {
 	streamDeck.actions.registerAction(a);
@@ -76,6 +79,7 @@ function previews(): JsonObject {
 		pause: draw.pauseKey(hub.globals.paused),
 		stats: draw.statsKey(stats("today"), "Heute"),
 		dial: draw.dialCanvas(v, hub.status, hub.activity, hub.globals.paused, frame),
+		usage: draw.usageKey(usageSummary("today"), "Heute", compact, false),
 	};
 }
 
@@ -97,6 +101,13 @@ function pushStatus(message?: { text: string; ok: boolean }) {
 		globals: hub.globals,
 		history: recent(40),
 		stats: { today: stats("today"), week: stats("week"), all: stats("all") },
+		usage: {
+			today: usageSummary("today"),
+			window: usageSummary("window"),
+			week: usageSummary("week"),
+			month: usageSummary("month"),
+			all: usageSummary("all"),
+		},
 		sounds: Object.fromEntries(Object.entries(SOUNDS).map(([k, v]) => [k, v.label])),
 		previews: previews(),
 	};
@@ -116,6 +127,16 @@ function schedulePush() {
 
 hub.on("change", schedulePush);
 hub.on("history", schedulePush);
+hub.on("usage", schedulePush);
+
+// Nutzung: beim Start einlesen, dann alle 30 s und sobald Claude fertig ist nachladen.
+setTimeout(() => void scanUsage(), 1500);
+setInterval(() => void scanUsage(), 30_000);
+let lastStatus = hub.status;
+hub.on("change", () => {
+	if (hub.status !== lastStatus && hub.status === "done") setTimeout(() => void scanUsage(), 1000);
+	lastStatus = hub.status;
+});
 hub.on("tick", () => {
 	if (streamDeck.ui.action && (hub.current || hub.status === "working")) {
 		void streamDeck.ui.sendToPropertyInspector({ type: "preview", previews: previews() });

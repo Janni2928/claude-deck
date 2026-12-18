@@ -1,6 +1,6 @@
 {
   "name": "claude-deck",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Stream Deck Plugin: Claude-Freigaben per Tastendruck",
   "scripts": {
     "icons": "node scripts/make-icons.mjs",
@@ -11,7 +11,8 @@
     "validate": "streamdeck validate com.claudedeck.approval.sdPlugin",
     "pack": "streamdeck pack com.claudedeck.approval.sdPlugin --output dist --force",
     "ui": "node scripts/serve-ui.mjs",
-    "test": "node test/run.mjs"
+    "test": "node test/run.mjs",
+    "usage": "node test/usage-report.mjs"
   },
   "keywords": [],
   "author": "",
