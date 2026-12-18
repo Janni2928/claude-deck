@@ -1,0 +1,33 @@
+{
+  "name": "claude-deck",
+  "version": "2.0.0",
+  "description": "Stream Deck Plugin: Claude-Freigaben per Tastendruck",
+  "scripts": {
+    "icons": "node scripts/make-icons.mjs",
+    "build": "rollup -c",
+    "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart com.claudedeck.approval\"",
+    "link": "streamdeck link com.claudedeck.approval.sdPlugin",
+    "restart": "streamdeck restart com.claudedeck.approval",
+    "validate": "streamdeck validate com.claudedeck.approval.sdPlugin",
+    "pack": "streamdeck pack com.claudedeck.approval.sdPlugin --output dist --force",
+    "ui": "node scripts/serve-ui.mjs",
+    "test": "node test/run.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.8"
+  },
+  "devDependencies": {
+    "@elgato/cli": "^1.10.7",
+    "@rollup/plugin-commonjs": "^29.1.2",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@rollup/plugin-typescript": "^12.4.0",
+    "@types/node": "^20.19.43",
+    "rollup": "^4.28.1",
+    "tslib": "^2.9.1",
+    "typescript": "^5.9.3"
+  },
+  "type": "module"
+}

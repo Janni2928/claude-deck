@@ -1,0 +1,69 @@
+# Claude Deck – Stream Deck Plugin
+
+Dein Stream Deck zeigt an, wenn Claude eine Freigabe braucht. Ein Tastendruck gibt frei, merkt sich die Regel, lehnt ab, stoppt Claude oder holt Claude nach vorne.
+
+## Die Tasten
+
+| Taste | Kurz drücken | Lang drücken |
+|---|---|---|
+| **Claude Status** | Freigeben (ohne Anfrage: Claude öffnen) | Claude öffnen |
+| **Freigeben** | aktuelle Anfrage freigeben | **alle** offenen Anfragen freigeben |
+| **Immer erlauben** | freigeben + Regel merken (Claude fragt dafür nie wieder) | – |
+| **Ablehnen** | ablehnen | ablehnen **und Claude stoppen** |
+| **Claude öffnen** | Claude nach vorne holen, Anfrage dorthin übergeben | – |
+| **Anfrage-Details** | zur nächsten Anfrage blättern (zeigt den ganzen Befehl) | Claude öffnen |
+| **Pause** | Stream Deck stumm schalten – Claude fragt wieder selbst | – |
+| **Statistik** | Zeitraum wechseln (Heute / 7 Tage / Gesamt) | – |
+| **Drehregler** (Stream Deck +) | drehen = blättern, drücken = freigeben, tippen = ablehnen, lang tippen = öffnen | |
+
+Was kurz und lang drücken machen, kannst du bei jeder Taste im Menü frei einstellen.
+
+**Auf den Tasten:** Countdown-Balken (wie lange du noch Zeit hast), Seitenzähler „2/3“ bei mehreren Anfragen, Projekt und gerade laufendes Werkzeug, 6 Farbthemes (Claude, Ozean, Violett, Mint, Mono, Neon).
+
+## Das Menü (Taste in der Stream Deck App anklicken)
+
+- **Live-Vorschau** aller Tasten und eine Liste der wartenden Anfragen
+- **Taste**: kurz/lang belegen, Blinken, „erst bei Anfrage aufploppen“, Details, Countdown
+- **Allgemein**: Farbthema, Ton bei Anfrage (mit Vorhören), was „Claude öffnen“ startet, Wartezeit
+- **Verlauf**: Statistik (freigegeben / abgelehnt / Ø Reaktionszeit / häufigstes Werkzeug) und die letzten Anfragen
+- **Setup**: Verbindung mit einem Klick, Test-Anfragen, Pause-Schalter oben im Kopf
+
+## Einrichten (einmalig)
+
+1. Stream Deck neu starten.
+2. Die Tasten aus der Kategorie **Claude** aufs Deck ziehen.
+3. Eine Taste anklicken → Tab **Setup** → **Installieren**.
+4. Claude einmal neu starten.
+
+Danach verbindet sich alles nach jedem PC-Start von selbst: Stream Deck startet mit Windows, das Plugin startet mit Stream Deck und repariert die Verbindung bei Bedarf automatisch.
+
+## So funktioniert's
+
+```
+Claude Code ──Hooks──▶ claude-hook.cjs ──HTTP 127.0.0.1:27632──▶ Plugin ──▶ Stream Deck
+                        ◀── allow / allow+Regel / deny / deny+Stopp / (nichts = normaler Dialog) ──┘
+```
+
+- Freigeben geht **nur per echtem Tastendruck**. Der lokale Server hat keinen Endpunkt zum Freigeben und lehnt Browser-Anfragen ab.
+- Läuft das Plugin nicht, ist Pause aktiv oder drückst du nichts innerhalb der Wartezeit, fragt Claude ganz normal selbst.
+- Antwortest du direkt in Claude, verschwindet die Anfrage automatisch vom Stream Deck.
+- Der Verlauf liegt lokal in `~/.claude-deck/history.json`.
+
+## Installieren aus dem Repo
+
+```powershell
+npm install
+npm run build
+cmd /c mklink /J "%APPDATA%\Elgato\StreamDeck\Plugins\com.claudedeck.approval.sdPlugin" "%CD%\com.claudedeck.approval.sdPlugin"
+```
+
+Danach Stream Deck neu starten. Benötigt Stream Deck 7.1+ und Node.js.
+
+## Entwickeln in VS Code
+
+- `Strg+Shift+B` → Plugin bauen
+- Task **Bauen + Stream Deck neu starten** nach Code-Änderungen
+- `npm test` → Selbsttest (spielt echte Hook-Aufrufe gegen den Plugin-Server durch)
+- `npm run ui` → Menü-Vorschau im Browser: http://127.0.0.1:5178/ui/settings.html (Parameter: `?key=deny&tab=history&theme=neon`)
+- `npm run icons` → Icons neu erzeugen (`-- --gallery datei.html` erzeugt eine Galerie aller Tasten-Zustände)
+- Code: `src/` (Plugin), `hook/claude-hook.cjs` (Hook), `com.claudedeck.approval.sdPlugin/ui/` (Menü)

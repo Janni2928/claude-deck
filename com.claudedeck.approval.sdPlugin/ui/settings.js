@@ -1,0 +1,469 @@
+/* Claude Deck – Einstellungsmenü (Property Inspector). Spricht direkt über das Stream-Deck-WebSocket. */
+"use strict";
+
+// ---------- Grundwerte (spiegeln src/actions.ts & src/state.ts) ----------
+
+const BASE = {
+	blink: true,
+	hideWhenIdle: false,
+	showDetail: true,
+	showTimer: true,
+	showProject: true,
+	pressAction: "approve",
+	holdAction: "none",
+	statsRange: "today",
+};
+const KIND_DEFAULTS = {
+	status: { pressAction: "approve", holdAction: "open" },
+	approve: { pressAction: "approve", holdAction: "approveAll" },
+	always: { pressAction: "always", holdAction: "none" },
+	deny: { pressAction: "deny", holdAction: "stop" },
+	open: { pressAction: "open", holdAction: "none" },
+	info: { pressAction: "next", holdAction: "open" },
+	pause: { pressAction: "pause", holdAction: "none" },
+	stats: { pressAction: "none", holdAction: "none" },
+	dial: {},
+};
+const GLOBAL_DEFAULTS = {
+	port: 27632,
+	timeoutSec: 45,
+	openTarget: "desktop",
+	customTarget: "",
+	desktopAppId: "Claude_pzs8sxrjxfjjc!Claude",
+	releaseOnOpen: true,
+	longPressMs: 600,
+	theme: "claude",
+	sound: "soft",
+	paused: false,
+};
+
+const KEY_INFO = {
+	status: ["Status-Taste", "Zeigt, was Claude macht – und blinkt, sobald eine Freigabe wartet."],
+	approve: ["Freigeben", "Leuchtet grün auf, sobald Claude fragt. Lang drücken gibt alle offenen Anfragen frei."],
+	always: ["Immer erlauben", "Gibt frei und merkt sich die Regel – Claude fragt dafür nicht mehr."],
+	deny: ["Ablehnen", "Leuchtet rot auf. Lang drücken lehnt ab und stoppt Claude komplett."],
+	open: ["Claude öffnen", "Holt Claude nach vorne – bei offener Anfrage direkt zum Dialog."],
+	info: ["Anfrage-Details", "Zeigt den ganzen Befehl. Drücken blättert zur nächsten Anfrage."],
+	pause: ["Pause", "Schaltet das Stream Deck stumm – Claude fragt dann wieder selbst."],
+	stats: ["Statistik", "Wie oft du freigegeben und abgelehnt hast."],
+	dial: ["Drehregler", "Für Stream Deck +: Anfragen mit einem Dreh durchblättern und entscheiden."],
+};
+
+const COMMANDS = [
+	["approve", "Freigeben", "i-check", "#3fb950"],
+	["always", "Immer OK", "i-checks", "#1f9e8f"],
+	["approveAll", "Alle frei", "i-checks", "#3fb950"],
+	["deny", "Ablehnen", "i-x", "#f0524d"],
+	["stop", "Stoppen", "i-stop", "#f0524d"],
+	["open", "Öffnen", "i-open", null],
+	["next", "Nächste", "i-next", null],
+	["pause", "Pause", "i-pause", "#f2b33d"],
+	["none", "Nichts", "i-dash", null],
+];
+
+const THEMES = {
+	claude: { a: "#D97757", hi: "#F3A683", lo: "#A94F31", on: "#FFFFFF", label: "Claude" },
+	ocean: { a: "#3B82F6", hi: "#93C5FD", lo: "#1D4ED8", on: "#FFFFFF", label: "Ozean" },
+	violet: { a: "#8B5CF6", hi: "#C4B5FD", lo: "#5B21B6", on: "#FFFFFF", label: "Violett" },
+	forest: { a: "#14B8A6", hi: "#5EEAD4", lo: "#0F766E", on: "#FFFFFF", label: "Mint" },
+	mono: { a: "#E7E5E4", hi: "#FFFFFF", lo: "#A8A29E", on: "#111111", label: "Mono" },
+	neon: { a: "#FF2BD6", hi: "#5CF6FF", lo: "#A3108A", on: "#FFFFFF", label: "Neon" },
+};
+
+const OUTCOME = {
+	allow: ["Freigegeben", "i-check"],
+	always: ["Immer erlaubt", "i-checks"],
+	deny: ["Abgelehnt", "i-x"],
+	stop: ["Gestoppt", "i-stop"],
+	ask: ["An Claude", "i-open"],
+	claude: ["In Claude", "i-open"],
+	timeout: ["Abgelaufen", "i-clock"],
+	paused: ["Pausiert", "i-moon"],
+};
+
+let ws, uuid, actionUUID, kind = "status";
+let keySettings = { ...BASE };
+let globals = { ...GLOBAL_DEFAULTS };
+let last = null; // letzter Status vom Plugin
+let statRange = "today";
+let sounds = { off: "Aus", soft: "Sanft", ping: "Ping", chime: "Glocke", alert: "Hinweis", tada: "Tada" };
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const icon = (id) => `<svg><use href="#${id}"/></svg>`;
+const sparkSvg = (color) =>
+	[0, 45, 90, 135, 22.5, 67.5, 112.5, 157.5]
+		.map((a, i) => {
+			const len = i < 4 ? 19 : 13.5;
+			const w = i < 4 ? 4.6 : 3.3;
+			return `<rect x="${24 - w / 2}" y="${24 - len}" width="${w}" height="${len * 2}" rx="${w / 2}" ${color ? `fill="${color}"` : ""} transform="rotate(${a} 24 24)"/>`;
+		})
+		.join("");
+
+// ---------- Aufbau ----------
+
+$("#spark").innerHTML = sparkSvg();
+$$(".deck figure").forEach((f) => (f.querySelector("img").src = `../imgs/keys/${f.dataset.kind}.svg`));
+$("#dialPreview").src = "../imgs/keys/dial.svg";
+
+// Befehls-Auswahl
+$$(".cmds").forEach((el) => {
+	el.innerHTML = COMMANDS.map(
+		([v, t, ic, c]) => `<button data-value="${v}" ${c ? `style="--c:${c}"` : ""}>${icon(ic)}<span>${t}</span></button>`,
+	).join("");
+});
+
+// Themes
+$("#themes").innerHTML = Object.entries(THEMES)
+	.map(
+		([k, t]) =>
+			`<button data-value="${k}" style="--a:${t.a};--d:${t.lo};--o:${t.on}"><span class="sw"><svg viewBox="0 0 48 48">${sparkSvg()}</svg></span>${t.label}</button>`,
+	)
+	.join("");
+
+function buildSounds() {
+	$("#sounds").innerHTML = Object.entries(sounds)
+		.map(([k, label]) => `<button data-value="${k}">${icon(k === "off" ? "i-x" : "i-sound")}<span>${label}</span></button>`)
+		.join("");
+}
+buildSounds();
+
+// ---------- Theme anwenden ----------
+
+function applyTheme(name) {
+	const t = THEMES[name] || THEMES.claude;
+	const r = document.documentElement.style;
+	const rgb = [1, 3, 5].map((i) => parseInt(t.a.slice(i, i + 2), 16)).join(", ");
+	r.setProperty("--accent", t.a);
+	r.setProperty("--accent-hi", t.hi);
+	r.setProperty("--accent-lo", t.lo);
+	r.setProperty("--accent-rgb", rgb);
+	r.setProperty("--on-accent", t.on);
+}
+
+// ---------- Tabs ----------
+
+const TAB_ORDER = ["key", "general", "history", "setup"];
+function showTab(name, remember = true) {
+	const i = Math.max(0, TAB_ORDER.indexOf(name));
+	$("#tabs").style.setProperty("--i", i);
+	$$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+	$$(".tab").forEach((p) => p.classList.toggle("on", p.dataset.panel === name));
+	if (remember) try { localStorage.setItem("cd-tab", name); } catch {}
+}
+$("#tabs").addEventListener("click", (e) => {
+	const b = e.target.closest("button");
+	if (b) showTab(b.dataset.tab);
+});
+let storedTab = null;
+try { storedTab = localStorage.getItem("cd-tab"); } catch {}
+showTab(storedTab || "key", false);
+
+// ---------- Verbindung zu Stream Deck ----------
+
+// eslint-disable-next-line no-unused-vars
+function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, inInfo, inActionInfo) {
+	uuid = inUUID;
+	const info = JSON.parse(inActionInfo);
+	actionUUID = info.action;
+	setKind(actionUUID.split(".").pop());
+	keySettings = { ...BASE, ...KIND_DEFAULTS[kind], ...(info.payload.settings || {}) };
+
+	ws = new WebSocket("ws://127.0.0.1:" + port);
+	ws.onopen = () => {
+		send({ event: registerEvent, uuid });
+		send({ event: "getGlobalSettings", context: uuid });
+		toPlugin({ cmd: "refresh" });
+		renderAll();
+	};
+	ws.onmessage = (e) => {
+		const msg = JSON.parse(e.data);
+		if (msg.event === "didReceiveGlobalSettings") {
+			globals = { ...GLOBAL_DEFAULTS, ...(msg.payload.settings || {}) };
+			renderAll();
+		} else if (msg.event === "didReceiveSettings") {
+			keySettings = { ...BASE, ...KIND_DEFAULTS[kind], ...(msg.payload.settings || {}) };
+			renderAll();
+		} else if (msg.event === "sendToPropertyInspector") {
+			const p = msg.payload || {};
+			if (p.type === "status") onStatus(p);
+			if (p.previews) showPreviews(p.previews);
+		}
+	};
+}
+
+function setKind(k) {
+	kind = k;
+	document.body.className = document.body.className.replace(/\bk-\w+/g, "").trim();
+	document.body.classList.add("k-" + k);
+	const [title, hint] = KEY_INFO[k] || ["Diese Taste", ""];
+	$("#keyTitle").textContent = title;
+	$("#keyHint").textContent = hint;
+	$$(".deck figure").forEach((f) => f.classList.toggle("me", f.dataset.kind === k));
+}
+
+const send = (obj) => ws && ws.readyState === 1 && ws.send(JSON.stringify(obj));
+const toPlugin = (payload) => send({ event: "sendToPlugin", action: actionUUID, context: uuid, payload });
+const saveKey = () => send({ event: "setSettings", context: uuid, payload: keySettings });
+const saveGlobals = () => send({ event: "setGlobalSettings", context: uuid, payload: globals });
+
+// ---------- Darstellung ----------
+
+function renderAll() {
+	applyTheme(globals.theme);
+	$$("[data-setting]").forEach((el) => setControl(el, keySettings[el.dataset.setting]));
+	$$("[data-global]").forEach((el) => setControl(el, globals[el.dataset.global]));
+	$("#timeoutOut").textContent = globals.timeoutSec + " s";
+	$("#longOut").textContent = (globals.longPressMs / 1000).toFixed(2).replace(".", ",") + " s";
+	document.body.classList.toggle("custom", globals.openTarget === "custom");
+	document.body.classList.toggle("paused", !!globals.paused);
+	const pb = $("#pauseBtn");
+	pb.classList.toggle("on", !!globals.paused);
+	pb.querySelector("span").textContent = globals.paused ? "Pausiert" : "Pause";
+	setControl($("#statRange"), statRange);
+}
+
+function setControl(el, value) {
+	if (el.matches(".seg, .tiles, .cmds, .themes, .sounds")) {
+		const buttons = $$("button", el);
+		buttons.forEach((b) => b.classList.toggle("on", b.dataset.value === String(value)));
+		el.style.setProperty("--i", Math.max(0, buttons.findIndex((b) => b.dataset.value === String(value))));
+	} else if (el.type === "checkbox") {
+		el.checked = !!value;
+	} else {
+		if (document.activeElement !== el) el.value = value ?? "";
+		if (el.type === "range") el.style.setProperty("--fill", ((el.value - el.min) / (el.max - el.min)) * 100 + "%");
+	}
+}
+
+function showPreviews(previews) {
+	$$(".deck figure").forEach((f) => {
+		const src = previews[f.dataset.kind];
+		if (src) f.querySelector("img").src = src;
+	});
+	if (previews.dial) $("#dialPreview").src = previews.dial;
+}
+
+// ---------- Eingaben ----------
+
+function bind(attr, store, save) {
+	$$(`[${attr}]`).forEach((el) => {
+		const key = el.getAttribute(attr);
+		if (el.matches(".seg, .tiles, .cmds, .themes, .sounds")) {
+			el.addEventListener("click", (e) => {
+				const b = e.target.closest("button");
+				if (!b) return;
+				store()[key] = b.dataset.value;
+				if (key === "sound") {
+					toPlugin({ cmd: "sound", sound: b.dataset.value });
+					b.classList.remove("playing");
+					void b.offsetWidth;
+					b.classList.add("playing");
+				}
+				renderAll();
+				save();
+			});
+		} else if (el.type === "checkbox") {
+			el.addEventListener("change", () => {
+				store()[key] = el.checked;
+				save();
+			});
+		} else if (el.type === "range" || el.type === "number") {
+			el.addEventListener("input", () => {
+				store()[key] = Number(el.value);
+				renderAll();
+			});
+			el.addEventListener("change", save);
+		} else {
+			el.addEventListener("change", () => {
+				store()[key] = el.value;
+				save();
+			});
+		}
+	});
+}
+bind("data-setting", () => keySettings, saveKey);
+bind("data-global", () => globals, saveGlobals);
+
+$("#statRange").addEventListener("click", (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	statRange = b.dataset.value;
+	renderAll();
+	if (last) renderStats(last);
+});
+
+$("#pauseBtn").addEventListener("click", () => {
+	globals.paused = !globals.paused;
+	renderAll();
+	toPlugin({ cmd: "pause", value: globals.paused });
+	toast(globals.paused ? "Pausiert – Claude fragt jetzt wieder selbst." : "Wieder aktiv!", true);
+});
+$("#btnInstall").addEventListener("click", () => toPlugin({ cmd: "install" }));
+$("#btnUninstall").addEventListener("click", () => toPlugin({ cmd: "uninstall" }));
+$("#btnTest").addEventListener("click", () => toPlugin({ cmd: "test" }));
+$("#btnTestMulti").addEventListener("click", () => toPlugin({ cmd: "testMulti" }));
+$("#btnClear").addEventListener("click", () => {
+	if ($("#btnClear").dataset.armed) {
+		toPlugin({ cmd: "clearHistory" });
+		delete $("#btnClear").dataset.armed;
+	} else {
+		$("#btnClear").dataset.armed = "1";
+		toast("Nochmal tippen, um den Verlauf zu löschen.", false);
+		setTimeout(() => delete $("#btnClear").dataset.armed, 3000);
+	}
+});
+
+// ---------- Live-Status vom Plugin ----------
+
+function onStatus(p) {
+	last = p;
+	if (p.globals) {
+		globals = { ...GLOBAL_DEFAULTS, ...p.globals };
+		renderAll();
+	}
+	if (p.sounds && Object.keys(p.sounds).join() !== Object.keys(sounds).join()) {
+		sounds = p.sounds;
+		buildSounds();
+		renderAll();
+	}
+	const pending = p.pending || [];
+
+	// Statuszeile
+	let cls = "ok",
+		text = "Bereit";
+	if (!p.server) [cls, text] = ["err", p.serverError || "Plugin-Server aus"];
+	else if (pending.length) [cls, text] = ["warn", pending.length === 1 ? "Freigabe nötig" : pending.length + " Freigaben nötig"];
+	else if (globals.paused) [cls, text] = ["warn", "Pausiert"];
+	else if (p.claude === "working") [cls, text] = ["work", p.activity && p.activity.tool ? "Claude: " + p.activity.tool : "Claude arbeitet…"];
+	else if (p.claude === "input") [cls, text] = ["warn", "Claude wartet auf dich"];
+	else if (p.claude === "done") [cls, text] = ["ok", "Fertig"];
+	else if (!p.hookInstalled) [cls, text] = ["err", "Noch nicht verbunden"];
+	$("#pill").className = "pill " + cls;
+	$("#pillText").textContent = text;
+	document.body.classList.toggle("pending", pending.length > 0);
+	document.body.classList.toggle("working", p.claude === "working");
+
+	// Warteliste
+	$("#queueCard").classList.toggle("hidden", !pending.length);
+	$("#queueCount").textContent = pending.length;
+	$("#queue").innerHTML = pending
+		.map(
+			(r, i) =>
+				`<li class="${i === p.selected ? "sel" : ""}"><div class="q-top"><b>${esc(r.tool)}</b><em>${esc(r.project || "")}</em></div>${r.detail ? `<code>${esc(r.detail)}</code>` : ""}</li>`,
+		)
+		.join("");
+
+	// Setup
+	step("#stepServer", p.server, p.server ? "Läuft auf Port " + p.port : p.serverError || "Nicht erreichbar");
+	step("#stepHook", p.hookInstalled, p.hookInstalled ? "Verbunden ✓ – auch nach Neustarts" : "Noch nicht verbunden");
+	step("#stepContact", !!p.lastContact, p.lastContact ? "Zuletzt " + ago(p.lastContact) : "Noch kein Kontakt seit dem Start");
+	$("#btnInstall").textContent = p.hookInstalled ? "Erneuern" : "Installieren";
+	$("#btnInstall").className = "btn sm" + (p.hookInstalled ? "" : " primary");
+	const done = [p.server, p.hookInstalled].filter(Boolean).length;
+	$("#setupProgress").textContent = done === 2 ? "Bereit" : done + " / 2";
+	$("#setupProgress").classList.toggle("done", done === 2);
+	$("#setupDot").classList.toggle("hidden", done === 2);
+	$("#hookPath").textContent = p.hookPath || "";
+
+	// Erstes Öffnen ohne Verbindung → direkt zum Setup
+	if (!p.hookInstalled && !onStatus.jumped) {
+		onStatus.jumped = true;
+		showTab("setup", false);
+	}
+
+	renderStats(p);
+	renderHistory(p.history || []);
+	if (p.message) toast(p.message.text, p.message.ok);
+}
+
+function renderStats(p) {
+	const s = (p.stats && p.stats[statRange]) || { allowed: 0, denied: 0, passed: 0, total: 0, avgMs: 0, topTool: "–" };
+	$("#sAllowed").textContent = s.allowed;
+	$("#sDenied").textContent = s.denied;
+	$("#sAvg").textContent = s.avgMs ? (s.avgMs / 1000).toFixed(1).replace(".", ",") + " s" : "–";
+	$("#sTop").textContent = s.topTool || "–";
+	const t = Math.max(1, s.total);
+	$(".r-ok").style.width = (s.allowed / t) * 100 + "%";
+	$(".r-bad").style.width = (s.denied / t) * 100 + "%";
+	$(".r-pass").style.width = (s.passed / t) * 100 + "%";
+}
+
+function renderHistory(list) {
+	$("#historyEmpty").classList.toggle("hidden", list.length > 0);
+	$("#history").innerHTML = list
+		.map((h) => {
+			const [label, ic] = OUTCOME[h.outcome] || ["", "i-dash"];
+			return `<li><span class="badge ${h.outcome}" title="${label}">${icon(ic)}</span><div class="h-main"><div class="h-top"><b>${esc(h.tool)}</b><time>${ago(h.t)}</time></div><code>${esc(h.detail || label)}</code></div></li>`;
+		})
+		.join("");
+}
+
+function step(sel, ok, text) {
+	const li = $(sel);
+	li.classList.toggle("ok", !!ok);
+	li.classList.toggle("bad", !ok);
+	li.querySelector("small").textContent = text;
+}
+
+function ago(t) {
+	const s = Math.round((Date.now() - t) / 1000);
+	if (s < 10) return "gerade eben";
+	if (s < 60) return `vor ${s} s`;
+	if (s < 3600) return `vor ${Math.round(s / 60)} min`;
+	if (s < 86400) return `vor ${Math.round(s / 3600)} h`;
+	return new Date(t).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+}
+
+function toast(text, ok) {
+	const t = $("#toast");
+	t.textContent = text;
+	t.className = "toast show" + (ok ? "" : " bad");
+	clearTimeout(toast.t);
+	toast.t = setTimeout(() => t.classList.remove("show"), 4500);
+}
+
+function esc(s) {
+	return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+}
+
+// Zeitangaben aktuell halten
+setInterval(() => last && renderHistory(last.history || []), 30000);
+
+// ---------- Demo-Ansicht (ohne Stream Deck, z. B. „npm run ui“) ----------
+setTimeout(() => {
+	if (ws) return;
+	const q = new URLSearchParams(location.search);
+	setKind(q.get("key") || "status");
+	keySettings = { ...BASE, ...KIND_DEFAULTS[kind] };
+	if (q.get("theme")) globals.theme = q.get("theme");
+	if (q.get("tab")) showTab(q.get("tab"), false);
+	renderAll();
+	const now = Date.now();
+	onStatus({
+		server: true,
+		port: 27632,
+		claude: "working",
+		activity: { tool: "Edit", project: "claude-deck" },
+		hookInstalled: true,
+		lastContact: now - 40000,
+		selected: 0,
+		globals,
+		pending: [
+			{ tool: "Bash", detail: "npm run build", project: "claude-deck" },
+			{ tool: "WebFetch", detail: "docs.claude.com/hooks", project: "recherche" },
+		],
+		stats: {
+			today: { allowed: 14, denied: 3, passed: 2, total: 19, avgMs: 2300, topTool: "Bash" },
+			week: { allowed: 82, denied: 11, passed: 9, total: 102, avgMs: 2900, topTool: "Edit" },
+			all: { allowed: 210, denied: 25, passed: 30, total: 265, avgMs: 3100, topTool: "Bash" },
+		},
+		history: [
+			{ t: now - 20000, tool: "Bash", detail: "git status", outcome: "allow" },
+			{ t: now - 90000, tool: "Write", detail: "README.md", outcome: "always" },
+			{ t: now - 300000, tool: "Bash", detail: "rm -rf dist", outcome: "deny" },
+			{ t: now - 900000, tool: "WebFetch", detail: "github.com", outcome: "claude" },
+			{ t: now - 4000000, tool: "Edit", detail: "src/index.ts", outcome: "timeout" },
+		],
+	});
+}, 300);

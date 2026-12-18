@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.streamDeckPlugin
+
+# Build-Ausgabe (mit "npm run build" erzeugen)
+com.claudedeck.approval.sdPlugin/bin/
+com.claudedeck.approval.sdPlugin/logs/
+
+# Lokale Claude-Einstellungen
+.claude/settings.local.json
+
+.tmp/
+logs/

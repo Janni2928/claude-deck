@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Claude Deck</title>
+<link rel="stylesheet" href="settings.css" />
+</head>
+<body>
+	<!-- Icon-Sammlung -->
+	<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+		<defs>
+			<symbol id="i-key" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12h8M12 8v8"/></symbol>
+			<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+			<symbol id="i-checks" viewBox="0 0 24 24"><path d="M2 12.5l4 4L14 8.5"/><path d="M10 16.5l1 0L22 6.5"/></symbol>
+			<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+			<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+			<symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+			<symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h12M13 7l5 5-5 5"/></symbol>
+			<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+			<symbol id="i-dash" viewBox="0 0 24 24"><path d="M7 12h10"/></symbol>
+			<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5-1.5-2-1.5-3.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></symbol>
+			<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+			<symbol id="i-rocket" viewBox="0 0 24 24"><path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2"/><path d="M9 15l-3-3c1-4 5-9 13-9 0 8-5 12-9 13z"/><circle cx="14.5" cy="9.5" r="1.6"/></symbol>
+			<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+			<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></symbol>
+			<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+			<symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+			<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+			<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+			<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+			<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+			<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+			<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+			<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+			<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+			<symbol id="i-dial" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v4"/></symbol>
+			<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+			<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+		</defs>
+	</svg>
+
+	<!-- ===== Kopf ===== -->
+	<header class="hero">
+		<div class="hero-top">
+			<div class="logo"><svg viewBox="0 0 48 48"><g id="spark"></g></svg></div>
+			<div class="hero-text">
+				<h1>Claude Deck</h1>
+				<div class="pill" id="pill"><span class="dot"></span><span id="pillText">Verbinde…</span></div>
+			</div>
+			<button class="pause-btn" id="pauseBtn" title="Pause: Claude fragt dann wieder selbst">
+				<svg><use href="#i-moon"/></svg><span>Pause</span>
+			</button>
+		</div>
+
+		<div class="deck" id="deck">
+			<figure data-kind="status"><div class="key"><img alt="" /></div><figcaption>Status</figcaption></figure>
+			<figure data-kind="approve"><div class="key"><img alt="" /></div><figcaption>Freigeben</figcaption></figure>
+			<figure data-kind="always"><div class="key"><img alt="" /></div><figcaption>Immer</figcaption></figure>
+			<figure data-kind="deny"><div class="key"><img alt="" /></div><figcaption>Ablehnen</figcaption></figure>
+			<figure data-kind="open"><div class="key"><img alt="" /></div><figcaption>Öffnen</figcaption></figure>
+			<figure data-kind="info"><div class="key"><img alt="" /></div><figcaption>Details</figcaption></figure>
+			<figure data-kind="pause"><div class="key"><img alt="" /></div><figcaption>Pause</figcaption></figure>
+			<figure data-kind="stats"><div class="key"><img alt="" /></div><figcaption>Statistik</figcaption></figure>
+		</div>
+	</header>
+
+	<!-- ===== Offene Anfragen ===== -->
+	<section class="card alert hidden" id="queueCard">
+		<div class="card-head"><span class="chip warn"><svg><use href="#i-bell"/></svg></span><h2>Wartet auf Freigabe</h2><span class="count" id="queueCount"></span></div>
+		<ul class="queue" id="queue"></ul>
+		<p class="hint tight">Entscheide am Stream Deck – Freigaben gehen nur per Tastendruck.</p>
+	</section>
+
+	<!-- ===== Tabs ===== -->
+	<nav class="tabs" id="tabs">
+		<i class="tab-thumb"></i>
+		<button data-tab="key"><svg><use href="#i-key"/></svg>Taste</button>
+		<button data-tab="general"><svg><use href="#i-gear"/></svg>Allgemein</button>
+		<button data-tab="history"><svg><use href="#i-chart"/></svg>Verlauf</button>
+		<button data-tab="setup"><svg><use href="#i-plug"/></svg>Setup<b class="tab-dot hidden" id="setupDot"></b></button>
+	</nav>
+
+	<!-- ================= TAB: Taste ================= -->
+	<main class="tab" data-panel="key">
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-key"/></svg></span><h2 id="keyTitle">Diese Taste</h2></div>
+			<p class="hint" id="keyHint"></p>
+
+			<!-- Drehregler-Legende -->
+			<div class="dial-legend only-dial">
+				<img id="dialPreview" alt="" />
+				<ul>
+					<li><b>Drehen</b><span>Anfragen durchblättern</span></li>
+					<li><b>Drücken</b><span>Freigeben (ohne Anfrage: Claude öffnen)</span></li>
+					<li><b>Tippen</b><span>Ablehnen</span></li>
+					<li><b>Lang tippen</b><span>Claude öffnen</span></li>
+				</ul>
+			</div>
+
+			<div class="group has-press">
+				<span class="label">Kurz drücken</span>
+				<div class="cmds" data-setting="pressAction"></div>
+			</div>
+			<div class="group has-press">
+				<span class="label">Lang drücken</span>
+				<div class="cmds" data-setting="holdAction"></div>
+			</div>
+
+			<div class="group only-stats">
+				<span class="label">Zeitraum</span>
+				<div class="seg" data-setting="statsRange">
+					<i class="thumb"></i>
+					<button data-value="today">Heute</button>
+					<button data-value="week">7 Tage</button>
+					<button data-value="all">Gesamt</button>
+				</div>
+				<small class="note">Tipp: Auf die Taste drücken wechselt den Zeitraum.</small>
+			</div>
+
+			<div class="list has-toggles">
+				<label class="item t-blink">
+					<div class="item-text"><strong>Blinken</strong><small>Pulsiert, solange eine Anfrage wartet</small></div>
+					<span class="switch"><input type="checkbox" data-setting="blink" /><span></span></span>
+				</label>
+				<label class="item t-hide">
+					<div class="item-text"><strong>Erst bei Anfrage aufploppen</strong><small>Sonst bleibt die Taste schwarz</small></div>
+					<span class="switch"><input type="checkbox" data-setting="hideWhenIdle" /><span></span></span>
+				</label>
+				<label class="item t-detail">
+					<div class="item-text"><strong>Details zeigen</strong><small>Befehl oder Datei statt Werkzeugname</small></div>
+					<span class="switch"><input type="checkbox" data-setting="showDetail" /><span></span></span>
+				</label>
+				<label class="item t-timer">
+					<div class="item-text"><strong>Countdown-Balken</strong><small>Zeigt, wie lange du noch Zeit hast</small></div>
+					<span class="switch"><input type="checkbox" data-setting="showTimer" /><span></span></span>
+				</label>
+				<label class="item t-project">
+					<div class="item-text"><strong>Projekt & Werkzeug</strong><small>Zeigt, woran Claude gerade arbeitet</small></div>
+					<span class="switch"><input type="checkbox" data-setting="showProject" /><span></span></span>
+				</label>
+			</div>
+		</section>
+
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-grid"/></svg></span><h2>Empfohlene Anordnung</h2></div>
+			<div class="layout-tip">
+				<span style="--c:var(--accent)">Status</span><span style="--c:#2ea043">Freigeben</span><span style="--c:#1f9e8f">Immer</span><span style="--c:#da3633">Ablehnen</span>
+				<span style="--c:var(--accent)">Öffnen</span><span style="--c:var(--accent)">Details</span><span style="--c:#e3a008">Pause</span><span style="--c:var(--accent)">Statistik</span>
+			</div>
+			<small class="note">Zieh die Tasten aus der Kategorie <b>Claude</b> in diese Reihenfolge – dann ploppt eine ganze Zeile auf, wenn Claude fragt.</small>
+		</section>
+	</main>
+
+	<!-- ================= TAB: Allgemein ================= -->
+	<main class="tab" data-panel="general">
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-palette"/></svg></span><h2>Farbthema</h2></div>
+			<div class="themes" data-global="theme" id="themes"></div>
+		</section>
+
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-sound"/></svg></span><h2>Ton bei Anfrage</h2></div>
+			<div class="sounds" data-global="sound" id="sounds"></div>
+		</section>
+
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-rocket"/></svg></span><h2>Claude öffnen</h2></div>
+			<div class="tiles" data-global="openTarget">
+				<button data-value="desktop"><svg><use href="#i-monitor"/></svg><span>Claude App</span></button>
+				<button data-value="vscode"><svg><use href="#i-code"/></svg><span>VS Code</span></button>
+				<button data-value="custom"><svg><use href="#i-gear"/></svg><span>Eigenes</span></button>
+			</div>
+			<div class="field custom-only">
+				<input type="text" data-global="customTarget" placeholder="https://claude.ai  oder  C:\Pfad\app.exe" />
+			</div>
+			<div class="list">
+				<label class="item">
+					<div class="item-text"><strong>Anfrage mitnehmen</strong><small>Beim Öffnen erscheint sie im Claude-Dialog</small></div>
+					<span class="switch"><input type="checkbox" data-global="releaseOnOpen" /><span></span></span>
+				</label>
+			</div>
+		</section>
+
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-clock"/></svg></span><h2>Timing</h2></div>
+			<div class="slider">
+				<div class="slider-head"><span>Wartezeit auf dich</span><output id="timeoutOut"></output></div>
+				<input type="range" min="5" max="300" step="5" data-global="timeoutSec" />
+				<small>Danach fragt Claude wieder selbst.</small>
+			</div>
+			<div class="slider">
+				<div class="slider-head"><span>Lang drücken ab</span><output id="longOut"></output></div>
+				<input type="range" min="250" max="2000" step="50" data-global="longPressMs" />
+			</div>
+		</section>
+	</main>
+
+	<!-- ================= TAB: Verlauf ================= -->
+	<main class="tab" data-panel="history">
+		<section class="card">
+			<div class="card-head">
+				<span class="chip"><svg><use href="#i-chart"/></svg></span><h2>Statistik</h2>
+				<div class="seg mini" id="statRange">
+					<i class="thumb"></i>
+					<button data-value="today">Heute</button>
+					<button data-value="week">7 T.</button>
+					<button data-value="all">Alle</button>
+				</div>
+			</div>
+			<div class="stat-tiles">
+				<div class="tile ok"><b id="sAllowed">0</b><span>Freigegeben</span></div>
+				<div class="tile bad"><b id="sDenied">0</b><span>Abgelehnt</span></div>
+				<div class="tile"><b id="sAvg">–</b><span>Ø Reaktion</span></div>
+				<div class="tile"><b id="sTop">–</b><span>Top-Werkzeug</span></div>
+			</div>
+			<div class="ratio" id="ratio"><i class="r-ok"></i><i class="r-bad"></i><i class="r-pass"></i></div>
+			<div class="ratio-legend"><span class="ok">frei</span><span class="bad">abgelehnt</span><span>an Claude</span></div>
+		</section>
+
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-history"/></svg></span><h2>Letzte Anfragen</h2>
+				<button class="icon-btn" id="btnClear" title="Verlauf löschen"><svg><use href="#i-trash"/></svg></button>
+			</div>
+			<ul class="history" id="history"></ul>
+			<p class="empty hidden" id="historyEmpty">Noch keine Anfragen – sobald Claude fragt, erscheinen sie hier.</p>
+		</section>
+	</main>
+
+	<!-- ================= TAB: Setup ================= -->
+	<main class="tab" data-panel="setup">
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-plug"/></svg></span><h2>Einrichtung</h2><span class="progress" id="setupProgress"></span></div>
+			<ol class="steps">
+				<li id="stepServer">
+					<span class="bullet"><svg><use href="#i-check"/></svg><b>1</b></span>
+					<div class="step-text"><strong>Plugin läuft</strong><small id="srv">–</small></div>
+				</li>
+				<li id="stepHook">
+					<span class="bullet"><svg><use href="#i-check"/></svg><b>2</b></span>
+					<div class="step-text"><strong>Mit Claude verbinden</strong><small id="hook">–</small></div>
+					<button class="btn primary sm" id="btnInstall">Installieren</button>
+				</li>
+				<li id="stepContact">
+					<span class="bullet"><svg><use href="#i-check"/></svg><b>3</b></span>
+					<div class="step-text"><strong>Claude meldet sich</strong><small id="contact">Noch kein Kontakt</small></div>
+				</li>
+			</ol>
+		</section>
+
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-play"/></svg></span><h2>Ausprobieren</h2></div>
+			<p class="hint">Harmlose Probe-Anfragen – es wird nichts ausgeführt.</p>
+			<div class="btn-row">
+				<button class="btn" id="btnTest"><svg><use href="#i-play"/></svg>1 Anfrage</button>
+				<button class="btn" id="btnTestMulti"><svg><use href="#i-play"/></svg>3 Anfragen</button>
+			</div>
+		</section>
+
+		<section class="card">
+			<details>
+				<summary><svg><use href="#i-chev"/></svg>Erweitert</summary>
+				<div class="adv">
+					<div class="field">
+						<span class="label">Port</span>
+						<input type="number" min="1024" max="65535" data-global="port" />
+						<small>Die Verbindung wird automatisch angepasst.</small>
+					</div>
+					<div class="field">
+						<span class="label">Claude-App-ID (Windows)</span>
+						<input type="text" data-global="desktopAppId" />
+					</div>
+					<button class="btn danger" id="btnUninstall">Verbindung zu Claude entfernen</button>
+					<p class="mono" id="hookPath"></p>
+				</div>
+			</details>
+		</section>
+	</main>
+
+	<footer><svg><use href="#i-shield"/></svg>Freigaben nur per echtem Tastendruck · v2.0</footer>
+
+	<div class="toast" id="toast"></div>
+
+	<script src="settings.js"></script>
+</body>
+</html>

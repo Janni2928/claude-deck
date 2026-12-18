@@ -1,0 +1,31 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Plugin bauen",
+			"type": "npm",
+			"script": "build",
+			"group": { "kind": "build", "isDefault": true },
+			"problemMatcher": []
+		},
+		{
+			"label": "Icons neu erzeugen",
+			"type": "npm",
+			"script": "icons",
+			"problemMatcher": []
+		},
+		{
+			"label": "Stream Deck neu starten",
+			"type": "shell",
+			"command": "Stop-Process -Name StreamDeck -ErrorAction SilentlyContinue; Start-Sleep 1; Start-Process 'C:\\Program Files\\Elgato\\StreamDeck\\StreamDeck.exe'",
+			"options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] } },
+			"problemMatcher": []
+		},
+		{
+			"label": "Bauen + Stream Deck neu starten",
+			"dependsOrder": "sequence",
+			"dependsOn": ["Plugin bauen", "Stream Deck neu starten"],
+			"problemMatcher": []
+		}
+	]
+}

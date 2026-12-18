@@ -1,0 +1,6 @@
+{
+	"editor.tabSize": 4,
+	"editor.insertSpaces": false,
+	"files.exclude": { "node_modules": true },
+	"typescript.tsdk": "node_modules/typescript/lib"
+}

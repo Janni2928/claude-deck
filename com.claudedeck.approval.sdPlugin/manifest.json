@@ -1,0 +1,115 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "com.claudedeck.approval",
+  "Name": "Claude Deck",
+  "Version": "2.0.0.0",
+  "Author": "Claude Deck",
+  "Description": "Claude-Freigaben direkt auf dem Stream Deck: freigeben, immer erlauben, ablehnen, stoppen, durchblättern, pausieren – mit Live-Status, Statistik und Drehregler-Support.",
+  "Category": "Claude",
+  "CategoryIcon": "imgs/category",
+  "Icon": "imgs/plugin",
+  "URL": "https://claude.ai",
+  "SDKVersion": 2,
+  "CodePath": "bin/plugin.js",
+  "Nodejs": {
+    "Version": "20",
+    "Debug": "enabled"
+  },
+  "OS": [
+    { "Platform": "windows", "MinimumVersion": "10" },
+    { "Platform": "mac", "MinimumVersion": "12" }
+  ],
+  "Software": { "MinimumVersion": "7.1" },
+  "Actions": [
+    {
+      "UUID": "com.claudedeck.approval.status",
+      "Name": "Claude Status",
+      "Icon": "imgs/list/status",
+      "Tooltip": "Zeigt, was Claude macht. Blinkt bei einer Freigabe. Kurz = Freigeben, lang = Claude öffnen (änderbar).",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/keys/status", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.claudedeck.approval.approve",
+      "Name": "Freigeben",
+      "Icon": "imgs/list/approve",
+      "Tooltip": "Gibt die Anfrage frei. Lang drücken = alle offenen Anfragen freigeben.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/keys/approve", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.claudedeck.approval.always",
+      "Name": "Immer erlauben",
+      "Icon": "imgs/list/always",
+      "Tooltip": "Gibt frei und merkt sich die Regel, damit Claude beim nächsten Mal nicht mehr fragt.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/keys/always", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.claudedeck.approval.deny",
+      "Name": "Ablehnen",
+      "Icon": "imgs/list/deny",
+      "Tooltip": "Lehnt die Anfrage ab. Lang drücken = ablehnen und Claude komplett stoppen.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/keys/deny", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.claudedeck.approval.open",
+      "Name": "Claude öffnen",
+      "Icon": "imgs/list/open",
+      "Tooltip": "Holt Claude nach vorne. Eine offene Anfrage wird an den Claude-Dialog übergeben.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/keys/open", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.claudedeck.approval.info",
+      "Name": "Anfrage-Details",
+      "Icon": "imgs/list/info",
+      "Tooltip": "Zeigt den ganzen Befehl. Drücken = nächste Anfrage, lang = Claude öffnen.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/keys/info", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.claudedeck.approval.pause",
+      "Name": "Pause",
+      "Icon": "imgs/list/pause",
+      "Tooltip": "Schaltet das Stream Deck stumm – Claude fragt dann wieder selbst.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/keys/pause", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.claudedeck.approval.stats",
+      "Name": "Statistik",
+      "Icon": "imgs/list/stats",
+      "Tooltip": "Wie oft du freigegeben und abgelehnt hast. Drücken = Zeitraum wechseln.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/keys/stats", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.claudedeck.approval.dial",
+      "Name": "Claude Drehregler",
+      "Icon": "imgs/list/dial",
+      "Tooltip": "Für Stream Deck +: drehen = blättern, drücken = freigeben, tippen = ablehnen.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "layouts/dial.json",
+        "TriggerDescription": {
+          "Rotate": "Anfragen durchblättern",
+          "Push": "Freigeben",
+          "Touch": "Ablehnen",
+          "LongTouch": "Claude öffnen"
+        }
+      },
+      "States": [{ "Image": "imgs/keys/status", "ShowTitle": false }]
+    }
+  ]
+}
