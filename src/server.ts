@@ -3,6 +3,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import streamDeck from "@elgato/streamdeck";
 import { hub, type ClaudeStatus } from "./state.js";
+import { setLimits } from "./limits.js";
 
 /**
  * Kleiner lokaler Server, über den das Hook-Skript von Claude Code mit dem Plugin spricht.
@@ -92,6 +93,10 @@ function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
 					...(decision.behavior === "allow" && decision.always ? { updatedPermissions: suggestions } : {}),
 					...(decision.behavior === "deny" && decision.interrupt ? { interrupt: true } : {}),
 				});
+			}
+
+			if (req.url === "/limits") {
+				return send(res, 200, { ok: setLimits(body.rate_limits) });
 			}
 
 			if (req.url === "/status") {

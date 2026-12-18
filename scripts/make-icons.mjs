@@ -36,7 +36,8 @@ write("keys/pause", decode(draw.pauseKey(false)));
 write("keys/stats", decode(draw.statsKey({ allowed: 12, denied: 3, total: 15, avgMs: 2400 }, "Heute")));
 const demoSeries = [2, 5, 3, 8, 6, 9, 4].map((v) => ({ value: v * 1e5 }));
 const compactDemo = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " M" : Math.round(n / 1e3) + " k");
-write("keys/usage", decode(draw.usageKey({ tokens: 3_700_000, messages: 412, series: demoSeries, window: { active: false, end: 0 } }, "7 Tage", compactDemo, false)));
+void demoSeries, compactDemo;
+write("keys/usage", decode(draw.limitKey({ fiveHour: { used: 23, resetsAt: Date.now() + 9e6 }, sevenDay: { used: 41, resetsAt: Date.now() + 2e8 } }, "both")));
 write("keys/dial",Buffer.from(draw.dialCanvas(sample, "working", { tool: "", project: "" }, false, 0).split(",")[1], "base64").toString("utf8"));
 
 // ---------- Galerie aller Zustände (nur zum Anschauen, nicht im Plugin) ----------

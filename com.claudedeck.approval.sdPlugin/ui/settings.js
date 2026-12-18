@@ -12,7 +12,7 @@ const BASE = {
 	pressAction: "approve",
 	holdAction: "none",
 	statsRange: "today",
-	usageRange: "today",
+	usageRange: "limit",
 };
 const KIND_DEFAULTS = {
 	usage: { pressAction: "none", holdAction: "none" },
@@ -48,7 +48,7 @@ const KEY_INFO = {
 	info: ["Anfrage-Details", "Zeigt den ganzen Befehl. Drücken blättert zur nächsten Anfrage."],
 	pause: ["Pause", "Schaltet das Stream Deck stumm – Claude fragt dann wieder selbst."],
 	stats: ["Statistik", "Wie oft du freigegeben und abgelehnt hast."],
-	usage: ["Nutzung", "Deine Claude-Code-Nutzung in Tokens – heute, im 5-Stunden-Fenster oder der Woche."],
+	usage: ["Nutzung & Limit", "Wie viel Prozent deines Claude-Limits noch frei sind – als Ring, wie im iPhone-Widget. Oder deine Tokens."],
 	dial: ["Drehregler", "Für Stream Deck +: Anfragen mit einem Dreh durchblättern und entscheiden."],
 };
 
@@ -395,6 +395,7 @@ function onStatus(p) {
 	$("#gApproved").textContent = td ? String(td.allowed) : "–";
 
 	renderUsage(p);
+	renderLimits(p);
 	renderStats(p);
 	renderHistory(p.history || []);
 	if (p.message) toast(p.message.text, p.message.ok);
@@ -526,6 +527,54 @@ function renderUsage(p) {
 	$("#uSource").textContent = `Zählt Claude Code auf diesem PC · aktualisiert ${ago(u.lastScan)} · alles bleibt lokal`;
 }
 
+// ---------- Limit-Ringe ----------
+
+const limitColor = (free) => (free >= 50 ? "#3fb950" : free >= 20 ? "#f2b33d" : "#f0524d");
+
+function gaugeSvg(free) {
+	const r = 44, len = 2 * Math.PI * r;
+	const arc = free === null ? 0 : (Math.max(0, Math.min(100, free)) / 100) * len;
+	const track = `<circle cx="55" cy="55" r="${r}" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="11" ${free === null ? 'stroke-dasharray="3 6"' : ""}/>`;
+	const fg = free ? `<circle class="arc" cx="55" cy="55" r="${r}" fill="none" stroke="${limitColor(free)}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${arc.toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 55 55)"/>` : "";
+	const txt = (y, s, w, c, t) => `<text x="55" y="${y}" text-anchor="middle" font-size="${s}" font-weight="${w}" fill="${c}" style="font-family:inherit">${t}</text>`;
+	const center = free === null ? txt(61, 22, 800, "#6e655f", "–") : txt(60, 25, 800, "#f2ede9", free + "%") + txt(76, 10.5, 600, "#a59a92", "frei");
+	return `<svg viewBox="0 0 110 110" role="img" aria-label="${free === null ? "keine Daten" : free + " Prozent frei"}">${track}${fg}${center}</svg>`;
+}
+
+function resetText(w) {
+	if (!w || !w.resetsAt) return "";
+	if (w.reset) return "zurückgesetzt";
+	const d = new Date(w.resetsAt);
+	const min = Math.round((w.resetsAt - Date.now()) / 60000);
+	if (min < 60) return `Reset in ${Math.max(1, min)} min`;
+	if (min < 20 * 60) return `Reset um ${clock(w.resetsAt)} (in ${Math.floor(min / 60)} h ${min % 60} min)`;
+	return `Reset ${d.toLocaleDateString("de-DE", { weekday: "short" })} ${clock(w.resetsAt)}`;
+}
+
+function renderLimits(p) {
+	const l = p.limits || { updated: 0 };
+	const free = (w) => (w ? Math.round(100 - w.used) : null);
+	const f5 = free(l.fiveHour), f7 = free(l.sevenDay);
+	const g = (el, f, title, w) => {
+		el.innerHTML = gaugeSvg(f) + `<figcaption><b>${title}</b><small>${f === null ? "noch keine Daten" : esc(resetText(w) || Math.round(w.used) + " % verbraucht")}</small></figcaption>`;
+	};
+	g($("#g5"), f5, "5 Stunden", l.fiveHour);
+	g($("#g7"), f7, "Woche", l.sevenDay);
+	$("#lHelp").classList.toggle("hidden", !!l.updated);
+	$("#lStamp").textContent = l.updated ? "Stand " + ago(l.updated) : "";
+
+	// Kopfzeile: echtes Limit, sobald es da ist
+	if (f5 !== null) {
+		$("#gWindow").textContent = f5 + " %";
+		$("#gWindowSub").textContent = "5-h-Limit frei";
+		$("#gRingArc").setAttribute("stroke-dasharray", `${((f5 / 100) * 56.5).toFixed(1)} 57`);
+		$("#gRingArc").style.color = limitColor(f5);
+		$("#gRingArc").setAttribute("stroke", limitColor(f5));
+	} else {
+		$("#gRingArc").setAttribute("stroke-dasharray", "0 57");
+	}
+}
+
 // Tooltip im Diagramm
 $("#uBars").addEventListener("mousemove", (e) => {
 	const col = e.target.closest(".col");
@@ -586,6 +635,7 @@ setInterval(() => {
 	if (!last) return;
 	renderHistory(last.history || []);
 	renderUsage(last);
+	renderLimits(last);
 }, 30000);
 
 // ---------- Demo-Ansicht (ohne Stream Deck, z. B. „npm run ui“) ----------
@@ -652,6 +702,11 @@ setTimeout(() => {
 			all: { allowed: 210, denied: 25, passed: 30, total: 265, avgMs: 3100, topTool: "Bash" },
 		},
 		usage: demoUsage(now),
+		limits: q.get("limits") === "0" ? { updated: 0 } : {
+			fiveHour: { used: 23, resetsAt: now + 2.6 * 3600000 },
+			sevenDay: { used: 64, resetsAt: now + 3.2 * 86400000 },
+			updated: now - 95000,
+		},
 		history: [
 			{ t: now - 20000, tool: "Bash", detail: "git status", outcome: "allow" },
 			{ t: now - 90000, tool: "Write", detail: "README.md", outcome: "always" },

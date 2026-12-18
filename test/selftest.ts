@@ -8,6 +8,9 @@ import { hub } from "../src/state.js";
 import { startServer } from "../src/server.js";
 import { recent, stats } from "../src/history.js";
 import { compact, scanUsage, usageSummary } from "../src/usage.js";
+import { getLimits } from "../src/limits.js";
+import { ensureHook, installHook, uninstallHook } from "../src/claude.js";
+import * as draw from "../src/render.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -180,6 +183,51 @@ await test("Nutzung: zählt Tokens, entfernt Doppelte, liest nur Neues nach", as
 	assert.equal(u.messages, 3);
 	assert.equal(compact(3_456_789), "3,5 M");
 	assert.equal(compact(12_300), "12,3 k");
+});
+
+await test("Limit: Statuszeile → Plugin → Ring-Daten", async () => {
+	const in2h = Math.floor(Date.now() / 1000) + 7200;
+	const out = await hook(["statusline", String(PORT)], {
+		model: { display_name: "Opus" },
+		rate_limits: { five_hour: { used_percentage: 23.5, resets_at: in2h }, seven_day: { used_percentage: 41.2, resets_at: in2h + 86400 } },
+	});
+	assert.equal(out, "Claude Deck · 5h 77 % frei · Woche 59 % frei");
+	const l = getLimits();
+	assert.equal(l.fiveHour?.used, 23.5);
+	assert.equal(l.sevenDay?.resetsAt, (in2h + 86400) * 1000);
+	assert.ok(l.updated > 0);
+	// Nach dem Reset zählt das Fenster wieder als frei
+	assert.equal(getLimits(Date.now() + 3 * 3600_000).fiveHour?.used, 0);
+	// Ohne Abo-Daten: Statuszeile bleibt ruhig, alter Stand bleibt
+	assert.equal(await hook(["statusline", String(PORT)], { model: {} }), "Claude Deck");
+	assert.equal(getLimits().fiveHour?.used, 23.5);
+	assert.ok(draw.limitKey(l, "both").startsWith("data:image/svg+xml"));
+});
+
+await test("Verbinden trägt Statuszeile ein – eine eigene bleibt unangetastet", async () => {
+	const file = path.join(os.homedir(), ".claude", "settings.json");
+	fs.mkdirSync(path.dirname(file), { recursive: true });
+	fs.writeFileSync(file, JSON.stringify({ theme: "dark" }));
+	installHook();
+	let s = JSON.parse(fs.readFileSync(file, "utf8"));
+	assert.match(s.statusLine.command, /claude-hook\.cjs" statusline 27699$/);
+	assert.equal(s.theme, "dark");
+	assert.equal(ensureHook(), "ok");
+	// Fremde Statuszeile: wird nicht ersetzt, und ensureHook meldet trotzdem ok
+	s.statusLine = { type: "command", command: "my-statusline.sh" };
+	fs.writeFileSync(file, JSON.stringify(s));
+	assert.equal(ensureHook(), "ok");
+	installHook();
+	assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).statusLine.command, "my-statusline.sh");
+	// Alte Version ohne Statuszeile → wird still nachgerüstet
+	delete s.statusLine;
+	fs.writeFileSync(file, JSON.stringify(s));
+	assert.equal(ensureHook(), "repaired");
+	assert.ok(JSON.parse(fs.readFileSync(file, "utf8")).statusLine);
+	uninstallHook();
+	s = JSON.parse(fs.readFileSync(file, "utf8"));
+	assert.equal(s.statusLine, undefined);
+	assert.equal(s.hooks, undefined);
 });
 
 const s = stats("all");

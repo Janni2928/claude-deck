@@ -19,7 +19,8 @@ import { ensureHook, hookInstalled, hookScriptPath, installHook, uninstallHook }
 import { clearHistory, recent, stats } from "./history.js";
 import { playSound, SOUNDS } from "./sound.js";
 import * as draw from "./render.js";
-import { compact, scanUsage, usageSummary } from "./usage.js";
+import { scanUsage, usageSummary } from "./usage.js";
+import { getLimits } from "./limits.js";
 
 type JsonObject = Record<string, any>;
 
@@ -79,7 +80,7 @@ function previews(): JsonObject {
 		pause: draw.pauseKey(hub.globals.paused),
 		stats: draw.statsKey(stats("today"), "Heute"),
 		dial: draw.dialCanvas(v, hub.status, hub.activity, hub.globals.paused, frame),
-		usage: draw.usageKey(usageSummary("today"), "Heute", compact, false),
+		usage: draw.limitKey(getLimits(), "both"),
 	};
 }
 
@@ -101,6 +102,7 @@ function pushStatus(message?: { text: string; ok: boolean }) {
 		globals: hub.globals,
 		history: recent(40),
 		stats: { today: stats("today"), week: stats("week"), all: stats("all") },
+		limits: getLimits(),
 		usage: {
 			today: usageSummary("today"),
 			window: usageSummary("window"),
@@ -128,6 +130,7 @@ function schedulePush() {
 hub.on("change", schedulePush);
 hub.on("history", schedulePush);
 hub.on("usage", schedulePush);
+hub.on("limits", schedulePush);
 
 // Nutzung: beim Start einlesen, dann alle 30 s und sobald Claude fertig ist nachladen.
 setTimeout(() => void scanUsage(), 1500);

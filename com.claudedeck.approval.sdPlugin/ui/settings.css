@@ -632,6 +632,17 @@ details[open] summary svg { transform: rotate(90deg); }
 .dial-legend b { width: 72px; flex: none; color: var(--accent-hi); }
 .dial-legend span { color: var(--sub); }
 
+/* ================= Limit-Ringe ================= */
+.glance .g > svg.mini-ring { width: 18px; height: 18px; stroke-width: 3.2; color: var(--accent-hi); }
+.stamp { color: var(--dim); font-size: 10px; }
+.gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gauge { margin: 0; padding: 10px 6px 9px; border-radius: 12px; background: var(--field); text-align: center; }
+.gauge svg { display: block; width: 100%; max-width: 128px; height: auto; margin: 0 auto; stroke: none; }
+.gauge .arc { transition: stroke-dasharray 0.7s var(--ease); }
+.gauge figcaption { margin-top: 6px; }
+.gauge figcaption b { display: block; font-size: 12px; }
+.gauge figcaption small { display: block; color: var(--dim); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+
 /* ================= Nutzung ================= */
 .hero-num { display: flex; align-items: baseline; gap: 7px; margin: 14px 2px 2px; }
 .hero-num b { font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }

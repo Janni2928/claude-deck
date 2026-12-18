@@ -17,6 +17,7 @@ import * as draw from "./render.js";
 import { openClaude } from "./claude.js";
 import { stats } from "./history.js";
 import { compact, usageSummary } from "./usage.js";
+import { getLimits } from "./limits.js";
 
 /** Was eine Taste beim Drücken machen kann. */
 export type Command = "approve" | "always" | "deny" | "stop" | "approveAll" | "open" | "next" | "pause" | "none";
@@ -31,7 +32,7 @@ export type KeySettings = {
 	pressAction: Command;
 	holdAction: Command;
 	statsRange: "today" | "week" | "all";
-	usageRange: "today" | "window" | "week";
+	usageRange: "limit" | "five_hour" | "seven_day" | "today" | "window" | "week";
 };
 
 const BASE: KeySettings = {
@@ -43,7 +44,7 @@ const BASE: KeySettings = {
 	pressAction: "approve",
 	holdAction: "none",
 	statsRange: "today",
-	usageRange: "today",
+	usageRange: "limit",
 };
 
 // ---------- gemeinsame Taktung fürs Blinken & Animationen ----------
@@ -338,7 +339,8 @@ export class StatsAction extends ClaudeKey {
 // ---------- Nutzung ----------
 
 const USAGE_LABEL = { today: "Heute", window: "5-h-Fenster", week: "7 Tage" } as const;
-const NEXT_USAGE = { today: "window", window: "week", week: "today" } as const;
+/** Drücken wechselt: Limit (beide Ringe) → 5 Stunden → Woche → Tokens heute → … */
+const NEXT_USAGE = { limit: "five_hour", five_hour: "seven_day", seven_day: "today", today: "limit", window: "limit", week: "limit" } as const;
 
 @action({ UUID: "com.claudedeck.approval.usage" })
 export class UsageAction extends ClaudeKey {
@@ -346,19 +348,23 @@ export class UsageAction extends ClaudeKey {
 	constructor() {
 		super();
 		hub.on("usage", () => this.redrawAll());
+		hub.on("limits", () => this.redrawAll());
 	}
 	protected animated() {
-		// alle 10 s neu zeichnen (Countdown des 5-h-Fensters)
+		// alle 10 s neu zeichnen (Countdown bis zum Reset)
 		return tick().frame % 20 === 0;
 	}
 	protected render(s: KeySettings) {
-		const range = s.usageRange in USAGE_LABEL ? s.usageRange : "today";
+		const mode = s.usageRange;
+		if (mode === "limit" || mode === "five_hour" || mode === "seven_day") {
+			return draw.limitKey(getLimits(), mode === "limit" ? "both" : mode);
+		}
+		const range = mode in USAGE_LABEL ? mode : "today";
 		return draw.usageKey(usageSummary(range), USAGE_LABEL[range], compact, range === "window");
 	}
 	override onKeyDown(ev: KeyDownEvent<KeySettings>): void {
-		// Drücken wechselt: Heute → 5-h-Fenster → 7 Tage
 		const s = this.settings(ev.payload.settings);
-		const next = { ...s, usageRange: NEXT_USAGE[s.usageRange] ?? "today" };
+		const next = { ...s, usageRange: NEXT_USAGE[s.usageRange] ?? "limit" };
 		this.cache.set(ev.action.id, next);
 		void ev.action.setSettings(next);
 		this.redrawAll();

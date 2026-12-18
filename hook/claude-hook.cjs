@@ -4,6 +4,7 @@
  *
  *   node claude-hook.cjs permission <port>        → PermissionRequest: wartet auf deinen Tastendruck
  *   node claude-hook.cjs status <status> <port>   → meldet working / done / input ans Stream Deck
+ *   node claude-hook.cjs statusline <port>        → Statuszeile: schickt dein Abo-Limit (5 h / Woche) ans Stream Deck
  *
  * Läuft das Stream-Deck-Plugin nicht, beendet sich der Hook sofort ohne Ausgabe –
  * Claude zeigt dann ganz normal seinen eigenen Freigabe-Dialog.
@@ -81,6 +82,18 @@ function out(decision) {
 			},
 			1500,
 		);
+		process.exit(0);
+	}
+
+	if (mode === "statusline") {
+		// Claude Code übergibt hier rate_limits (nur mit Pro/Max-Abo). Ans Plugin weiterreichen –
+		// und eine kurze Statuszeile ausgeben, damit man es auch im Terminal sieht.
+		const rl = input.rate_limits;
+		if (rl) await post("/limits", { rate_limits: rl }, 800);
+		const part = (name, w) =>
+			w && Number.isFinite(Number(w.used_percentage)) ? `${name} ${Math.round(100 - Number(w.used_percentage))} % frei` : "";
+		const line = ["Claude Deck", part("5h", rl && rl.five_hour), part("Woche", rl && rl.seven_day)].filter(Boolean).join(" · ");
+		process.stdout.write(line);
 		process.exit(0);
 	}
 

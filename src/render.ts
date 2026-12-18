@@ -406,6 +406,72 @@ export function usageKey(
 	);
 }
 
+// ---------- Limit als Ring ----------
+
+type LimitWin = { used: number; resetsAt: number; reset?: boolean } | undefined;
+
+/** Farbe nach Rest: viel frei = grün, wird knapp = gelb, fast leer = rot. */
+export function limitColor(free: number): string {
+	return free >= 50 ? "#3FB950" : free >= 20 ? "#F2B33D" : "#F0524D";
+}
+
+function ring(cx: number, cy: number, r: number, width: number, free: number | null): string {
+	const len = 2 * Math.PI * r;
+	const track = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="${width}"/>`;
+	if (free === null) return track.replace("/>", ` stroke-dasharray="3 5"/>`);
+	const f = Math.max(0, Math.min(100, free)) / 100;
+	if (f <= 0) return track;
+	return (
+		track +
+		`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${limitColor(free)}" stroke-width="${width}" stroke-linecap="round" stroke-dasharray="${(len * f).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`
+	);
+}
+
+function resetText(w: LimitWin, now: number): string {
+	if (!w || !w.resetsAt) return "";
+	if (w.reset) return "zurückgesetzt";
+	const d = new Date(w.resetsAt);
+	const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+	const min = Math.round((w.resetsAt - now) / 60000);
+	if (min < 60) return `Reset in ${Math.max(1, min)} min`;
+	if (w.resetsAt - now < 20 * 3600_000) return `Reset ${hm}`;
+	return `Reset ${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d.getDay()]} ${hm}`;
+}
+
+/**
+ * Runde Limit-Anzeige wie im iPhone-Widget.
+ * mode "both": außen 5 Stunden, innen Woche. Sonst ein großer Ring für ein Fenster.
+ */
+export function limitKey(l: { fiveHour?: LimitWin; sevenDay?: LimitWin }, mode: "both" | "five_hour" | "seven_day", now = Date.now()): string {
+	const free = (w: LimitWin) => (w ? Math.round(100 - w.used) : null);
+	const bg = background(T.bg2, T.bg) + shine();
+	if (mode === "both") {
+		const f5 = free(l.fiveHour);
+		const f7 = free(l.sevenDay);
+		const main = f5 ?? f7;
+		return svg(
+			bg +
+				ring(72, 72, 61, 9, f5) +
+				ring(72, 72, 45, 8, f7) +
+				(main === null
+					? label("–", 74, 30, C.muted, 800) + label("warte auf", 92, 11, C.muted, 600) + label("Claude", 104, 11, C.muted, 600)
+					: label(`${main}%`, 72, 26, C.text, 800) +
+						label(f5 !== null ? "5 h frei" : "Woche frei", 87, 10.5, C.muted, 600) +
+						(f5 !== null && f7 !== null ? label(`Woche ${f7}%`, 100, 9.5, limitColor(f7), 700) : "")),
+		);
+	}
+	const w = mode === "five_hour" ? l.fiveHour : l.sevenDay;
+	const f = free(w);
+	return svg(
+		bg +
+			ring(72, 72, 58, 12, f) +
+			label(mode === "five_hour" ? "5 STUNDEN" : "WOCHE", 50, 10, T.light, 800) +
+			(f === null
+				? label("–", 84, 32, C.muted, 800) + label("warte auf Claude", 102, 10, C.muted, 600)
+				: label(`${f}%`, 86, 32, C.text, 800) + label(resetText(w, now) || "frei", 104, 10.5, C.muted, 600)),
+	);
+}
+
 // ---------- Drehregler-Display (Stream Deck +) ----------
 
 export function dialCanvas(

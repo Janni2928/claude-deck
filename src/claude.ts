@@ -44,7 +44,13 @@ export function hookScriptPath(): string {
 }
 
 type HookEntry = { matcher?: string; hooks: { type: string; command: string; timeout?: number }[] };
-type Settings = { hooks?: Record<string, HookEntry[]>; [k: string]: unknown };
+type StatusLine = { type: string; command: string; padding?: number };
+type Settings = { hooks?: Record<string, HookEntry[]>; statusLine?: StatusLine; [k: string]: unknown };
+
+const statusLineCmd = () => `node "${hookScriptPath()}" statusline ${hub.globals.port}`;
+const statusLineIsOurs = (s: Settings) => !!s.statusLine?.command?.includes(MARK);
+/** Statuszeile nur übernehmen, wenn keine fremde da ist – deine eigene Statuszeile wird nie überschrieben. */
+const statusLineFree = (s: Settings) => !s.statusLine || statusLineIsOurs(s);
 
 function readSettings(): Settings {
 	if (!fs.existsSync(SETTINGS)) return {};
@@ -70,6 +76,7 @@ function writeSettings(s: Settings): void {
 }
 
 function stripOurs(s: Settings): Settings {
+	if (statusLineIsOurs(s)) delete s.statusLine;
 	if (!s.hooks) return s;
 	for (const [event, entries] of Object.entries(s.hooks)) {
 		const rest = entries.filter((e) => !isOurs(e));
@@ -94,6 +101,8 @@ export function installHook(): void {
 	// Wartet auf deinen Tastendruck – höchstens so lange wie in den Einstellungen angegeben.
 	// Die echte Wartezeit regelt das Plugin (max. 600 s) – der Hook darf also etwas länger laufen.
 	for (const [event, args, timeout, matcher] of HOOKS) add(event, args, timeout, matcher);
+	// Statuszeile: liefert die Limit-Prozente (5 h / Woche) für die Nutzungs-Taste.
+	if (statusLineFree(s)) s.statusLine = { type: "command", command: statusLineCmd(), padding: 0 };
 	writeSettings(s);
 }
 
@@ -113,13 +122,17 @@ const HOOKS: [string, string, number, string?][] = [
  */
 export function ensureHook(): "ok" | "repaired" | "missing" {
 	try {
-		const hooks = readSettings().hooks ?? {};
+		const s = readSettings();
+		const hooks = s.hooks ?? {};
 		if (!hooks.PermissionRequest?.some(isOurs)) return "missing";
 		// Jeder Hook muss da sein und auf das aktuelle Skript + Port zeigen (sonst z. B. nach Update reparieren).
-		const allGood = HOOKS.every(([event, args]) => {
-			const expected = `node "${hookScriptPath()}" ${args} ${hub.globals.port}`;
-			return hooks[event]?.some((e) => e.hooks?.some((h) => h.command === expected));
-		});
+		const allGood =
+			HOOKS.every(([event, args]) => {
+				const expected = `node "${hookScriptPath()}" ${args} ${hub.globals.port}`;
+				return hooks[event]?.some((e) => e.hooks?.some((h) => h.command === expected));
+			}) &&
+			// Statuszeile fehlt noch (z. B. Update von 2.1) → nachrüsten; eine fremde bleibt unangetastet.
+			(!statusLineFree(s) || s.statusLine?.command === statusLineCmd());
 		if (allGood) return "ok";
 		installHook();
 		return "repaired";

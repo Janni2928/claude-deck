@@ -14,7 +14,7 @@ Dein Stream Deck zeigt an, wenn Claude eine Freigabe braucht. Ein Tastendruck gi
 | **Anfrage-Details** | zur nächsten Anfrage blättern (zeigt den ganzen Befehl) | Claude öffnen |
 | **Pause** | Stream Deck stumm schalten – Claude fragt wieder selbst | – |
 | **Statistik** | Zeitraum wechseln (Heute / 7 Tage / Gesamt) | – |
-| **Nutzung** | Tokens anzeigen: Heute → 5-Stunden-Fenster → 7 Tage | – |
+| **Nutzung** | Limit als Ring (5 h außen, Woche innen) → nur 5 h → nur Woche → Tokens heute | – |
 | **Drehregler** (Stream Deck +) | drehen = blättern, drücken = freigeben, tippen = ablehnen, lang tippen = öffnen | |
 
 Was kurz und lang drücken machen, kannst du bei jeder Taste im Menü frei einstellen.
@@ -29,7 +29,9 @@ Was kurz und lang drücken machen, kannst du bei jeder Taste im Menü frei einst
 - **Verlauf**: Statistik (freigegeben / abgelehnt / Ø Reaktionszeit / häufigstes Werkzeug) und die letzten Anfragen
 - **Optionen**: Verbindung mit einem Klick, Test-Anfragen, Farbthema, Ton (mit Vorhören), was „Claude öffnen“ startet, Wartezeiten
 
-Die Nutzung wird aus den lokalen Claude-Code-Verläufen (`~/.claude/projects`) gelesen – nichts verlässt deinen PC. Gezählt wird Claude Code auf diesem Rechner, nicht Chats im Browser. Im Terminal geht's auch: `npm run usage`.
+**Limit in Prozent (Pro/Max-Abo):** Claude Code gibt bei jeder Antwort an die Statuszeile weiter, wie viel vom 5-Stunden- und vom Wochen-Limit verbraucht ist. Beim Verbinden trägt Claude Deck deshalb auch eine Statuszeile ein (nur wenn du keine eigene hast) – sie schickt die Prozente ans Stream Deck und zeigt im Terminal z. B. `Claude Deck · 5h 77 % frei · Woche 59 % frei`.
+
+Die Token-Nutzung wird aus den lokalen Claude-Code-Verläufen (`~/.claude/projects`) gelesen – nichts verlässt deinen PC. Gezählt wird Claude Code auf diesem Rechner, nicht Chats im Browser. Im Terminal geht's auch: `npm run usage`.
 
 ## Einrichten (einmalig)
 
