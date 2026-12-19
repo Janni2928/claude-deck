@@ -1,6 +1,6 @@
 {
   "name": "claude-deck",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Stream Deck Plugin: Claude-Freigaben per Tastendruck",
   "scripts": {
     "icons": "node scripts/make-icons.mjs",

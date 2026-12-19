@@ -27,7 +27,8 @@ Was kurz und lang drücken machen, kannst du bei jeder Taste im Menü frei einst
 - **Taste**: große Vorschau der angeklickten Taste, kurz/lang belegen, Anzeige-Schalter, Live-Vorschau aller Claude-Tasten
 - **Nutzung**: Tokens heute / 5 h / 7 Tage / 30 Tage / gesamt mit Balkendiagramm (Maus drüber = genauer Wert), 5-Stunden-Fenster mit Restzeit, Aufteilung nach Projekt, Modell und Token-Art
 - **Verlauf**: Statistik (freigegeben / abgelehnt / Ø Reaktionszeit / häufigstes Werkzeug) und die letzten Anfragen
-- **Optionen**: Verbindung mit einem Klick, Test-Anfragen, Farbthema, Ton (mit Vorhören), was „Claude öffnen“ startet, Wartezeiten
+- **Optionen**: Verbindung mit einem Klick, Test-Anfragen, Farbthema, Töne (bei Anfrage, Wiederholung solange sie wartet, wenn Claude fertig ist – mit Vorhören), Ruhezeit, Limit-Warnung, was „Claude öffnen“ startet, Wartezeit und was danach passiert (Claude fragt selbst oder ablehnen)
+- **Pro Taste**: Status-Taste kann ohne Anfrage das Claude-Logo, den Limit-Ring oder die Tokens zeigen; Limit wahlweise als „% frei“ oder „% verbraucht“
 
 **Limit in Prozent (Pro/Max-Abo):** Claude Code gibt bei jeder Antwort an die Statuszeile weiter, wie viel vom 5-Stunden- und vom Wochen-Limit verbraucht ist. Beim Verbinden trägt Claude Deck deshalb auch eine Statuszeile ein (nur wenn du keine eigene hast) – sie schickt die Prozente ans Stream Deck und zeigt im Terminal z. B. `Claude Deck · 5h 77 % frei · Woche 59 % frei`.
 

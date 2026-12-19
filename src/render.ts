@@ -415,11 +415,12 @@ export function limitColor(free: number): string {
 	return free >= 50 ? "#3FB950" : free >= 20 ? "#F2B33D" : "#F0524D";
 }
 
-function ring(cx: number, cy: number, r: number, width: number, free: number | null): string {
+/** free bestimmt die Farbe, fill (Standard = free) wie weit der Ring gefüllt ist. */
+function ring(cx: number, cy: number, r: number, width: number, free: number | null, fill = free): string {
 	const len = 2 * Math.PI * r;
 	const track = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="${width}"/>`;
-	if (free === null) return track.replace("/>", ` stroke-dasharray="3 5"/>`);
-	const f = Math.max(0, Math.min(100, free)) / 100;
+	if (free === null || fill === null) return track.replace("/>", ` stroke-dasharray="3 5"/>`);
+	const f = Math.max(0, Math.min(100, fill)) / 100;
 	if (f <= 0) return track;
 	return (
 		track +
@@ -442,8 +443,16 @@ function resetText(w: LimitWin, now: number): string {
  * Runde Limit-Anzeige wie im iPhone-Widget.
  * mode "both": außen 5 Stunden, innen Woche. Sonst ein großer Ring für ein Fenster.
  */
-export function limitKey(l: { fiveHour?: LimitWin; sevenDay?: LimitWin }, mode: "both" | "five_hour" | "seven_day", now = Date.now()): string {
+export function limitKey(
+	l: { fiveHour?: LimitWin; sevenDay?: LimitWin },
+	mode: "both" | "five_hour" | "seven_day",
+	now = Date.now(),
+	show: "free" | "used" = "free",
+): string {
 	const free = (w: LimitWin) => (w ? Math.round(100 - w.used) : null);
+	// Angezeigter Wert: frei oder verbraucht. Die Farbe richtet sich immer nach dem Rest.
+	const val = (f: number | null) => (f === null ? null : show === "used" ? 100 - f : f);
+	const word = show === "used" ? "verbraucht" : "frei";
 	const bg = background(T.bg2, T.bg) + shine();
 	if (mode === "both") {
 		const f5 = free(l.fiveHour);
@@ -451,24 +460,24 @@ export function limitKey(l: { fiveHour?: LimitWin; sevenDay?: LimitWin }, mode: 
 		const main = f5 ?? f7;
 		return svg(
 			bg +
-				ring(72, 72, 61, 9, f5) +
-				ring(72, 72, 45, 8, f7) +
+				ring(72, 72, 61, 9, f5, val(f5)) +
+				ring(72, 72, 45, 8, f7, val(f7)) +
 				(main === null
 					? label("–", 74, 30, C.muted, 800) + label("warte auf", 92, 11, C.muted, 600) + label("Claude", 104, 11, C.muted, 600)
-					: label(`${main}%`, 72, 26, C.text, 800) +
-						label(f5 !== null ? "5 h frei" : "Woche frei", 87, 10.5, C.muted, 600) +
-						(f5 !== null && f7 !== null ? label(`Woche ${f7}%`, 100, 9.5, limitColor(f7), 700) : "")),
+					: label(`${val(main)}%`, 72, 26, C.text, 800) +
+						label(f5 !== null ? (show === "used" ? "5 h verbr." : "5 h frei") : `Woche ${word}`, 87, 10.5, C.muted, 600) +
+						(f5 !== null && f7 !== null ? label(`Woche ${val(f7)}%`, 100, 9.5, limitColor(f7), 700) : "")),
 		);
 	}
 	const w = mode === "five_hour" ? l.fiveHour : l.sevenDay;
 	const f = free(w);
 	return svg(
 		bg +
-			ring(72, 72, 58, 12, f) +
+			ring(72, 72, 58, 12, f, val(f)) +
 			label(mode === "five_hour" ? "5 STUNDEN" : "WOCHE", 50, 10, T.light, 800) +
 			(f === null
 				? label("–", 84, 32, C.muted, 800) + label("warte auf Claude", 102, 10, C.muted, 600)
-				: label(`${f}%`, 86, 32, C.text, 800) + label(resetText(w, now) || "frei", 104, 10.5, C.muted, 600)),
+				: label(`${val(f)}%`, 86, 32, C.text, 800) + label(resetText(w, now) || word, 104, 10.5, C.muted, 600)),
 	);
 }
 

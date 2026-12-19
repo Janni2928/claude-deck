@@ -33,6 +33,10 @@ export type KeySettings = {
 	holdAction: Command;
 	statsRange: "today" | "week" | "all";
 	usageRange: "limit" | "five_hour" | "seven_day" | "today" | "window" | "week";
+	/** Status-Taste ohne Anfrage: Claude-Logo, Limit-Ring oder Tokens heute. */
+	idleView: "logo" | "limit" | "tokens";
+	/** Limit als „frei“ oder „verbraucht“ anzeigen. */
+	limitShow: "free" | "used";
 };
 
 const BASE: KeySettings = {
@@ -45,6 +49,8 @@ const BASE: KeySettings = {
 	holdAction: "none",
 	statsRange: "today",
 	usageRange: "limit",
+	idleView: "logo",
+	limitShow: "free",
 };
 
 // ---------- gemeinsame Taktung fürs Blinken & Animationen ----------
@@ -229,6 +235,11 @@ export class StatusAction extends ClaudeKey {
 	protected render(s: KeySettings) {
 		const v = view();
 		if (v) return draw.statusPending(v, s.blink ? tick().pulse : true);
+		// Ohne Anfrage und solange Claude nicht arbeitet: auf Wunsch Limit oder Tokens zeigen.
+		if (hub.status !== "working" && !hub.globals.paused) {
+			if (s.idleView === "limit") return draw.limitKey(getLimits(), "both", Date.now(), s.limitShow);
+			if (s.idleView === "tokens") return draw.usageKey(usageSummary("today"), "Heute", compact, false);
+		}
 		return draw.statusIdle(hub.status, tick().frame, hub.activity, { showProject: s.showProject, paused: hub.globals.paused });
 	}
 }
@@ -357,7 +368,7 @@ export class UsageAction extends ClaudeKey {
 	protected render(s: KeySettings) {
 		const mode = s.usageRange;
 		if (mode === "limit" || mode === "five_hour" || mode === "seven_day") {
-			return draw.limitKey(getLimits(), mode === "limit" ? "both" : mode);
+			return draw.limitKey(getLimits(), mode === "limit" ? "both" : mode, Date.now(), s.limitShow);
 		}
 		const range = mode in USAGE_LABEL ? mode : "today";
 		return draw.usageKey(usageSummary(range), USAGE_LABEL[range], compact, range === "window");

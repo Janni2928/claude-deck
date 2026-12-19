@@ -51,7 +51,7 @@
 			<div class="logo"><svg viewBox="0 0 48 48"><g id="spark"></g></svg></div>
 			<div class="hero-text">
 				<h1>Claude Deck</h1>
-				<div class="pill" id="pill"><span class="dot"></span><span id="pillText">Verbindeâ€¦</span></div>
+				<div class="pill" id="pill"><span class="dot"></span><span id="pillText">Verbinde…</span></div>
 			</div>
 			<button class="pause-btn" id="pauseBtn" title="Pause: Claude fragt dann wieder selbst">
 				<svg><use href="#i-moon"/></svg><span>Pause</span>
@@ -59,13 +59,13 @@
 		</div>
 		<div class="glance" id="glance">
 			<button class="g" data-goto="usage" title="Deine Nutzung heute">
-				<svg><use href="#i-trend"/></svg><span><b id="gToday">â€“</b><small>Tokens heute</small></span>
+				<svg><use href="#i-trend"/></svg><span><b id="gToday">–</b><small>Tokens heute</small></span>
 			</button>
 			<button class="g" data-goto="usage" title="Wie viel von deinem 5-Stunden-Limit noch frei ist">
-				<svg class="mini-ring" viewBox="0 0 24 24" id="gRing"><circle cx="12" cy="12" r="9" stroke-opacity="0.2"/><circle cx="12" cy="12" r="9" id="gRingArc" stroke-dasharray="0 57" transform="rotate(-90 12 12)"/></svg><span><b id="gWindow">â€“</b><small id="gWindowSub">5-h-Limit</small></span>
+				<svg class="mini-ring" viewBox="0 0 24 24" id="gRing"><circle cx="12" cy="12" r="9" stroke-opacity="0.2"/><circle cx="12" cy="12" r="9" id="gRingArc" stroke-dasharray="0 57" transform="rotate(-90 12 12)"/></svg><span><b id="gWindow">–</b><small id="gWindowSub">5-h-Limit</small></span>
 			</button>
 			<button class="g" data-goto="history" title="Freigaben heute">
-				<svg><use href="#i-check"/></svg><span><b id="gApproved">â€“</b><small>heute frei</small></span>
+				<svg><use href="#i-check"/></svg><span><b id="gApproved">–</b><small>heute frei</small></span>
 			</button>
 		</div>
 	</header>
@@ -73,7 +73,7 @@
 	<!-- ===== Hinweis: noch nicht verbunden ===== -->
 	<section class="banner hidden" id="connectBanner">
 		<svg><use href="#i-warn"/></svg>
-		<div><strong>Noch nicht mit Claude verbunden</strong><small>Ein Klick â€“ danach Claude einmal neu starten.</small></div>
+		<div><strong>Noch nicht mit Claude verbunden</strong><small>Ein Klick – danach Claude einmal neu starten.</small></div>
 		<button class="btn primary sm" id="btnInstallBanner">Verbinden</button>
 	</section>
 
@@ -81,7 +81,7 @@
 	<section class="card alert hidden" id="queueCard">
 		<div class="card-head"><span class="chip warn"><svg><use href="#i-bell"/></svg></span><h2>Wartet auf Freigabe</h2><span class="count" id="queueCount"></span></div>
 		<ul class="queue" id="queue"></ul>
-		<p class="hint tight">Entscheide am Stream Deck â€“ Freigaben gehen nur per Tastendruck.</p>
+		<p class="hint tight">Entscheide am Stream Deck – Freigaben gehen nur per Tastendruck.</p>
 	</section>
 
 	<!-- ===== Tabs ===== -->
@@ -108,19 +108,19 @@
 			<div class="dial-legend only-dial">
 				<img id="dialPreview" alt="" />
 				<ul>
-					<li><b>Drehen</b><span>Anfragen durchblÃ¤ttern</span></li>
-					<li><b>DrÃ¼cken</b><span>Freigeben (ohne Anfrage: Claude Ã¶ffnen)</span></li>
+					<li><b>Drehen</b><span>Anfragen durchblättern</span></li>
+					<li><b>Drücken</b><span>Freigeben (ohne Anfrage: Claude öffnen)</span></li>
 					<li><b>Tippen</b><span>Ablehnen</span></li>
-					<li><b>Lang tippen</b><span>Claude Ã¶ffnen</span></li>
+					<li><b>Lang tippen</b><span>Claude öffnen</span></li>
 				</ul>
 			</div>
 
 			<div class="group has-press">
-				<span class="label">Kurz drÃ¼cken</span>
+				<span class="label">Kurz drücken</span>
 				<div class="cmds" data-setting="pressAction"></div>
 			</div>
 			<div class="group has-press">
-				<span class="label">Lang drÃ¼cken</span>
+				<span class="label">Lang drücken</span>
 				<div class="cmds" data-setting="holdAction"></div>
 			</div>
 
@@ -132,7 +132,7 @@
 					<button data-value="week">7 Tage</button>
 					<button data-value="all">Gesamt</button>
 				</div>
-				<small class="note">Auf die Taste drÃ¼cken wechselt den Zeitraum.</small>
+				<small class="note">Auf die Taste drücken wechselt den Zeitraum.</small>
 			</div>
 
 			<div class="group only-usage">
@@ -144,7 +144,27 @@
 					<button data-value="seven_day">Woche</button>
 					<button data-value="today">Tokens</button>
 				</div>
-				<small class="note"><b>Limit</b> zeigt zwei Ringe: auÃŸen 5 Stunden, innen die Woche â€“ wie viel Prozent noch frei sind. Auf die Taste drÃ¼cken wechselt die Ansicht.</small>
+				<small class="note"><b>Limit</b> zeigt zwei Ringe: außen 5 Stunden, innen die Woche – wie viel Prozent noch frei sind. Auf die Taste drücken wechselt die Ansicht.</small>
+			</div>
+
+			<div class="group only-status">
+				<span class="label">Ohne Anfrage zeigt die Taste</span>
+				<div class="seg" data-setting="idleView">
+					<i class="thumb"></i>
+					<button data-value="logo">Claude-Logo</button>
+					<button data-value="limit">Limit-Ring</button>
+					<button data-value="tokens">Tokens</button>
+				</div>
+				<small class="note">Sobald Claude fragt oder arbeitet, zeigt sie wieder Anfrage und Status.</small>
+			</div>
+
+			<div class="group only-limitshow">
+				<span class="label">Limit zeigen als</span>
+				<div class="seg" data-setting="limitShow">
+					<i class="thumb"></i>
+					<button data-value="free">% frei</button>
+					<button data-value="used">% verbraucht</button>
+				</div>
 			</div>
 
 			<div class="has-toggles">
@@ -181,14 +201,14 @@
 				<figure data-kind="approve"><div class="key"><img alt="" /></div><figcaption>Freigeben</figcaption></figure>
 				<figure data-kind="always"><div class="key"><img alt="" /></div><figcaption>Immer</figcaption></figure>
 				<figure data-kind="deny"><div class="key"><img alt="" /></div><figcaption>Ablehnen</figcaption></figure>
-				<figure data-kind="open"><div class="key"><img alt="" /></div><figcaption>Ã–ffnen</figcaption></figure>
+				<figure data-kind="open"><div class="key"><img alt="" /></div><figcaption>Öffnen</figcaption></figure>
 				<figure data-kind="info"><div class="key"><img alt="" /></div><figcaption>Details</figcaption></figure>
 				<figure data-kind="pause"><div class="key"><img alt="" /></div><figcaption>Pause</figcaption></figure>
 				<figure data-kind="stats"><div class="key"><img alt="" /></div><figcaption>Statistik</figcaption></figure>
 				<figure data-kind="usage"><div class="key"><img alt="" /></div><figcaption>Nutzung</figcaption></figure>
 				<figure data-kind="dial" class="wide"><div class="key"><img alt="" /></div><figcaption>Drehregler</figcaption></figure>
 			</div>
-			<small class="note">Live-Vorschau. Zieh die Tasten aus der Kategorie <b>Claude</b> aufs Deck â€“ am besten Status, Freigeben, Immer und Ablehnen nebeneinander.</small>
+			<small class="note">Live-Vorschau. Zieh die Tasten aus der Kategorie <b>Claude</b> aufs Deck – am besten Status, Freigeben, Immer und Ablehnen nebeneinander.</small>
 		</section>
 	</main>
 
@@ -200,7 +220,7 @@
 				<figure class="gauge" id="g5"></figure>
 				<figure class="gauge" id="g7"></figure>
 			</div>
-			<p class="hint tight hidden" id="lHelp">Die Prozente kommen direkt von Claude, sobald Claude Code das nÃ¤chste Mal antwortet. Das klappt mit einem Pro- oder Max-Abo, und nach dem Verbinden musst du Claude einmal neu starten.</p>
+			<p class="hint tight hidden" id="lHelp">Die Prozente kommen direkt von Claude, sobald Claude Code das nächste Mal antwortet. Das klappt mit einem Pro- oder Max-Abo, und nach dem Verbinden musst du Claude einmal neu starten.</p>
 		</section>
 
 		<section class="card">
@@ -214,12 +234,12 @@
 			</div>
 
 			<div class="hero-num">
-				<b id="uTokens">â€“</b><span>Tokens</span>
+				<b id="uTokens">–</b><span>Tokens</span>
 			</div>
 			<div class="u-facts">
-				<div><b id="uMsgs">â€“</b><span>Antworten</span></div>
-				<div><b id="uSessions">â€“</b><span>Sitzungen</span></div>
-				<div><b id="uTools">â€“</b><span>Werkzeuge</span></div>
+				<div><b id="uMsgs">–</b><span>Antworten</span></div>
+				<div><b id="uSessions">–</b><span>Sitzungen</span></div>
+				<div><b id="uTools">–</b><span>Werkzeuge</span></div>
 			</div>
 
 			<div class="chart" id="uChart" role="img">
@@ -232,14 +252,14 @@
 		</section>
 
 		<section class="card" id="winCard">
-			<div class="card-head"><span class="chip"><svg><use href="#i-clock"/></svg></span><h2>5-Stunden-Fenster</h2><span class="state" id="wState">â€“</span></div>
+			<div class="card-head"><span class="chip"><svg><use href="#i-clock"/></svg></span><h2>5-Stunden-Fenster</h2><span class="state" id="wState">–</span></div>
 			<div class="win-track"><i id="wFill"></i></div>
-			<div class="win-row"><span id="wStart">â€“</span><strong id="wLeft">â€“</strong><span id="wEnd">â€“</span></div>
+			<div class="win-row"><span id="wStart">–</span><strong id="wLeft">–</strong><span id="wEnd">–</span></div>
 			<div class="u-facts two">
-				<div><b id="wTokens">â€“</b><span>Tokens im Fenster</span></div>
-				<div><b id="wMsgs">â€“</b><span>Antworten im Fenster</span></div>
+				<div><b id="wTokens">–</b><span>Tokens im Fenster</span></div>
+				<div><b id="wMsgs">–</b><span>Antworten im Fenster</span></div>
 			</div>
-			<small class="note">Claude-Abos zÃ¤hlen in Fenstern von 5 Stunden ab deiner ersten Nachricht. Dein genaues Limit kennt nur Claude â€“ hier siehst du, wie viel du im Fenster schon verbraucht hast (geschÃ¤tzt).</small>
+			<small class="note">Claude-Abos zählen in Fenstern von 5 Stunden ab deiner ersten Nachricht. Dein genaues Limit kennt nur Claude – hier siehst du, wie viel du im Fenster schon verbraucht hast (geschätzt).</small>
 		</section>
 
 		<section class="card">
@@ -255,7 +275,7 @@
 			<small class="note" id="uCache"></small>
 		</section>
 
-		<p class="foot-note" id="uSource">ZÃ¤hlt Claude Code auf diesem PC â€“ alles bleibt lokal.</p>
+		<p class="foot-note" id="uSource">Zählt Claude Code auf diesem PC – alles bleibt lokal.</p>
 	</main>
 
 	<!-- ================= TAB: Verlauf ================= -->
@@ -273,8 +293,8 @@
 			<div class="stat-tiles">
 				<div class="tile ok"><b id="sAllowed">0</b><span>Freigegeben</span></div>
 				<div class="tile bad"><b id="sDenied">0</b><span>Abgelehnt</span></div>
-				<div class="tile"><b id="sAvg">â€“</b><span>Ã˜ Reaktion</span></div>
-				<div class="tile"><b id="sTop">â€“</b><span>Top-Werkzeug</span></div>
+				<div class="tile"><b id="sAvg">–</b><span>Ø Reaktion</span></div>
+				<div class="tile"><b id="sTop">–</b><span>Top-Werkzeug</span></div>
 			</div>
 			<div class="ratio" id="ratio"><i class="r-ok"></i><i class="r-bad"></i><i class="r-pass"></i></div>
 			<div class="ratio-legend"><span class="ok">frei</span><span class="bad">abgelehnt</span><span>an Claude</span></div>
@@ -282,10 +302,10 @@
 
 		<section class="card">
 			<div class="card-head"><span class="chip"><svg><use href="#i-history"/></svg></span><h2>Letzte Anfragen</h2>
-				<button class="icon-btn" id="btnClear" title="Verlauf lÃ¶schen"><svg><use href="#i-trash"/></svg></button>
+				<button class="icon-btn" id="btnClear" title="Verlauf löschen"><svg><use href="#i-trash"/></svg></button>
 			</div>
 			<ul class="history" id="history"></ul>
-			<p class="empty hidden" id="historyEmpty">Noch keine Anfragen â€“ sobald Claude fragt, erscheinen sie hier.</p>
+			<p class="empty hidden" id="historyEmpty">Noch keine Anfragen – sobald Claude fragt, erscheinen sie hier.</p>
 		</section>
 	</main>
 
@@ -296,11 +316,11 @@
 			<ol class="steps">
 				<li id="stepServer">
 					<span class="bullet"><svg><use href="#i-check"/></svg><b>1</b></span>
-					<div class="step-text"><strong>Plugin lÃ¤uft</strong><small id="srv">â€“</small></div>
+					<div class="step-text"><strong>Plugin läuft</strong><small id="srv">–</small></div>
 				</li>
 				<li id="stepHook">
 					<span class="bullet"><svg><use href="#i-check"/></svg><b>2</b></span>
-					<div class="step-text"><strong>Mit Claude verbunden</strong><small id="hook">â€“</small></div>
+					<div class="step-text"><strong>Mit Claude verbunden</strong><small id="hook">–</small></div>
 					<button class="btn primary sm" id="btnInstall">Installieren</button>
 				</li>
 				<li id="stepContact">
@@ -312,7 +332,7 @@
 				<button class="btn" id="btnTest"><svg><use href="#i-play"/></svg>Test: 1 Anfrage</button>
 				<button class="btn" id="btnTestMulti"><svg><use href="#i-play"/></svg>Test: 3 Anfragen</button>
 			</div>
-			<small class="note">Probe-Anfragen sind harmlos â€“ es wird nichts ausgefÃ¼hrt.</small>
+			<small class="note">Probe-Anfragen sind harmlos – es wird nichts ausgeführt.</small>
 		</section>
 
 		<section class="card">
@@ -321,12 +341,49 @@
 		</section>
 
 		<section class="card">
-			<div class="card-head"><span class="chip"><svg><use href="#i-sound"/></svg></span><h2>Ton bei Anfrage</h2></div>
+			<div class="card-head"><span class="chip"><svg><use href="#i-sound"/></svg></span><h2>Töne</h2><span class="state" id="quietState"></span></div>
+			<span class="label">Bei neuer Anfrage</span>
 			<div class="sounds" data-global="sound" id="sounds"></div>
+
+			<span class="label sp">Wiederholen, solange sie wartet</span>
+			<div class="seg" data-global="soundRepeat">
+				<i class="thumb"></i>
+				<button data-value="0">Aus</button>
+				<button data-value="15">15 s</button>
+				<button data-value="30">30 s</button>
+				<button data-value="60">60 s</button>
+			</div>
+
+			<span class="label sp">Wenn Claude fertig ist oder auf dich wartet</span>
+			<div class="sounds" data-global="doneSound" id="doneSounds"></div>
+
+			<div class="list sp-top">
+				<label class="item">
+					<div class="item-text"><strong>Ruhezeit</strong><small>In diesem Zeitraum bleibt alles stumm – die Tasten leuchten trotzdem</small></div>
+					<span class="switch"><input type="checkbox" data-global="quietEnabled" /><span></span></span>
+				</label>
+				<div class="item quiet-times">
+					<span>von</span><select data-global="quietFrom" id="quietFrom"></select>
+					<span>bis</span><select data-global="quietTo" id="quietTo"></select>
+					<span>Uhr</span>
+				</div>
+			</div>
 		</section>
 
 		<section class="card">
-			<div class="card-head"><span class="chip"><svg><use href="#i-rocket"/></svg></span><h2>â€žClaude Ã¶ffnenâ€œ startet</h2></div>
+			<div class="card-head"><span class="chip"><svg><use href="#i-warn"/></svg></span><h2>Limit-Warnung</h2></div>
+			<div class="seg" data-global="limitWarn">
+				<i class="thumb"></i>
+				<button data-value="0">Aus</button>
+				<button data-value="10">unter 10 %</button>
+				<button data-value="20">unter 20 %</button>
+				<button data-value="30">unter 30 %</button>
+			</div>
+			<small class="note">Ein Warnton und ein Hinweis, sobald von deinem 5-Stunden-Limit weniger übrig ist – einmal pro Fenster.</small>
+		</section>
+
+		<section class="card">
+			<div class="card-head"><span class="chip"><svg><use href="#i-rocket"/></svg></span><h2>„Claude öffnen“ startet</h2></div>
 			<div class="tiles" data-global="openTarget">
 				<button data-value="desktop"><svg><use href="#i-monitor"/></svg><span>Claude App</span></button>
 				<button data-value="vscode"><svg><use href="#i-code"/></svg><span>VS Code</span></button>
@@ -337,7 +394,7 @@
 			</div>
 			<div class="list">
 				<label class="item">
-					<div class="item-text"><strong>Anfrage mitnehmen</strong><small>Beim Ã–ffnen erscheint sie im Claude-Dialog</small></div>
+					<div class="item-text"><strong>Anfrage mitnehmen</strong><small>Beim Öffnen erscheint sie im Claude-Dialog</small></div>
 					<span class="switch"><input type="checkbox" data-global="releaseOnOpen" /><span></span></span>
 				</label>
 			</div>
@@ -348,10 +405,16 @@
 			<div class="slider">
 				<div class="slider-head"><span>Wartezeit auf dich</span><output id="timeoutOut"></output></div>
 				<input type="range" min="5" max="300" step="5" data-global="timeoutSec" />
-				<small>Danach fragt Claude wieder selbst.</small>
 			</div>
+			<span class="label sp">Wenn die Wartezeit abläuft</span>
+			<div class="seg" data-global="timeoutAction">
+				<i class="thumb"></i>
+				<button data-value="ask">Claude fragt selbst</button>
+				<button data-value="deny">Ablehnen</button>
+			</div>
+			<small class="note" id="timeoutNote"></small>
 			<div class="slider">
-				<div class="slider-head"><span>Lang drÃ¼cken ab</span><output id="longOut"></output></div>
+				<div class="slider-head"><span>Lang drücken ab</span><output id="longOut"></output></div>
 				<input type="range" min="250" max="2000" step="50" data-global="longPressMs" />
 			</div>
 		</section>
@@ -376,7 +439,7 @@
 		</section>
 	</main>
 
-	<footer><svg><use href="#i-shield"/></svg>Freigaben nur per echtem Tastendruck Â· v2.2</footer>
+	<footer><svg><use href="#i-shield"/></svg>Freigaben nur per echtem Tastendruck · v2.3</footer>
 
 	<div class="toast" id="toast"></div>
 

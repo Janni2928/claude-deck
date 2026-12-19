@@ -9,6 +9,7 @@ import { startServer } from "../src/server.js";
 import { recent, stats } from "../src/history.js";
 import { compact, scanUsage, usageSummary } from "../src/usage.js";
 import { getLimits } from "../src/limits.js";
+import { inQuietHours } from "../src/sound.js";
 import { ensureHook, installHook, uninstallHook } from "../src/claude.js";
 import * as draw from "../src/render.js";
 import fs from "node:fs";
@@ -228,6 +229,25 @@ await test("Verbinden trägt Statuszeile ein – eine eigene bleibt unangetastet
 	s = JSON.parse(fs.readFileSync(file, "utf8"));
 	assert.equal(s.statusLine, undefined);
 	assert.equal(s.hooks, undefined);
+});
+
+await test("Zeitablauf → auf Wunsch ablehnen (mit Hinweis an Claude)", async () => {
+	hub.globals = { ...hub.globals, timeoutSec: 1, timeoutAction: "deny" };
+	const out = JSON.parse(await hook(["permission", String(PORT)], req("sleep 1")));
+	assert.equal(out.hookSpecificOutput.decision.behavior, "deny");
+	assert.match(out.hookSpecificOutput.decision.message, /automatisch abgelehnt/);
+	hub.globals = { ...hub.globals, timeoutSec: 3, timeoutAction: "ask" };
+});
+
+await test("Ruhezeit: auch über Mitternacht", async () => {
+	const g = { ...hub.globals, quietEnabled: true, quietFrom: 22, quietTo: 7 };
+	const at = (h: number) => new Date(2026, 0, 1, h, 30);
+	assert.equal(inQuietHours(at(23), g), true);
+	assert.equal(inQuietHours(at(3), g), true);
+	assert.equal(inQuietHours(at(7), g), false);
+	assert.equal(inQuietHours(at(12), g), false);
+	assert.equal(inQuietHours(at(13), { ...g, quietFrom: 12, quietTo: 14 }), true);
+	assert.equal(inQuietHours(at(23), { ...g, quietEnabled: false }), false);
 });
 
 const s = stats("all");

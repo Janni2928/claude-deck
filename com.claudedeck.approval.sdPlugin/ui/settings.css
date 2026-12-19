@@ -729,6 +729,29 @@ body:not(.k-status):not(.k-approve):not(.k-always):not(.k-deny):not(.k-open):not
 body:not(.k-dial) .only-dial { display: none; }
 body:not(.k-stats) .only-stats { display: none; }
 body:not(.k-usage) .only-usage { display: none; }
+body:not(.k-status) .only-status { display: none; }
+body:not(.k-usage):not(.k-status) .only-limitshow { display: none; }
+body.k-status:not(.idle-limit) .only-limitshow { display: none; }
+
+.note + .slider { margin-top: 14px; }
+
+/* Ruhezeit */
+.sp-top { margin-top: 12px; }
+.quiet-times { cursor: default; gap: 7px; color: var(--sub); font-size: 11px; }
+.quiet-times select {
+	flex: 1;
+	min-width: 0;
+	padding: 6px 8px;
+	border-radius: 8px;
+	border: 1px solid var(--line-hi);
+	background: var(--card);
+	color: var(--text);
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+}
+.quiet-times select:focus { outline: none; border-color: var(--accent); }
+body:not(.quiet-on) .quiet-times { opacity: 0.4; pointer-events: none; }
+.state.moon { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
 body.k-pause .has-toggles, body.k-stats .has-toggles, body.k-usage .has-toggles, body.k-info .has-toggles, body.k-dial .has-toggles { display: none; }
 body:not(.k-status):not(.k-approve):not(.k-always):not(.k-deny):not(.k-open) .t-blink { display: none; }
 body:not(.k-approve):not(.k-always):not(.k-deny) .t-hide,

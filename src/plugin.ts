@@ -17,7 +17,7 @@ import { DEFAULT_GLOBALS, hub, type GlobalSettings } from "./state.js";
 import { serverInfo, startServer } from "./server.js";
 import { ensureHook, hookInstalled, hookScriptPath, installHook, uninstallHook } from "./claude.js";
 import { clearHistory, recent, stats } from "./history.js";
-import { playSound, SOUNDS } from "./sound.js";
+import { inQuietHours, playSound, SOUNDS } from "./sound.js";
 import * as draw from "./render.js";
 import { scanUsage, usageSummary } from "./usage.js";
 import { getLimits } from "./limits.js";
@@ -48,6 +48,11 @@ function applyGlobals(raw: Partial<GlobalSettings> | undefined) {
 	g.port = Number(g.port) || DEFAULT_GLOBALS.port;
 	g.timeoutSec = Math.min(600, Math.max(5, Number(g.timeoutSec) || DEFAULT_GLOBALS.timeoutSec));
 	g.longPressMs = Math.min(3000, Math.max(250, Number(g.longPressMs) || DEFAULT_GLOBALS.longPressMs));
+	g.soundRepeat = [0, 15, 30, 60].includes(Number(g.soundRepeat)) ? Number(g.soundRepeat) : 0;
+	g.limitWarn = [0, 10, 20, 30].includes(Number(g.limitWarn)) ? Number(g.limitWarn) : DEFAULT_GLOBALS.limitWarn;
+	g.quietFrom = Math.min(23, Math.max(0, Math.round(Number(g.quietFrom)))) || 0;
+	g.quietTo = Math.min(23, Math.max(0, Math.round(Number(g.quietTo)))) || 0;
+	if (g.timeoutAction !== "deny") g.timeoutAction = "ask";
 	const portChanged = g.port !== hub.globals.port;
 	hub.globals = g;
 	draw.setTheme(g.theme);
@@ -61,8 +66,39 @@ function applyGlobals(raw: Partial<GlobalSettings> | undefined) {
 /** Eine Taste hat globale Einstellungen geändert (z. B. Pause) → dauerhaft speichern. */
 hub.on("persist", () => void streamDeck.settings.setGlobalSettings(hub.globals));
 
-// Ton bei neuer Anfrage
+// Ton bei neuer Anfrage – und auf Wunsch wiederholen, solange sie wartet.
 hub.on("request", () => playSound());
+let lastRing = 0;
+hub.on("request", () => (lastRing = Date.now()));
+setInterval(() => {
+	const every = hub.globals.soundRepeat * 1000;
+	if (!every || !hub.current || hub.globals.paused) return;
+	if (Date.now() - lastRing >= every) {
+		lastRing = Date.now();
+		playSound();
+	}
+}, 1000);
+
+// Ton, wenn Claude fertig ist oder auf deine Eingabe wartet.
+let prevStatus = hub.status;
+hub.on("change", () => {
+	if (hub.status !== prevStatus && (hub.status === "done" || hub.status === "input")) playSound(hub.globals.doneSound);
+	prevStatus = hub.status;
+});
+
+// Limit-Warnung: einmal pro 5-h-Fenster, sobald weniger als X % frei sind.
+let warnedFor = 0;
+hub.on("limits", () => {
+	const w = getLimits().fiveHour;
+	const limit = hub.globals.limitWarn;
+	if (!w || !limit || w.reset) return;
+	if (100 - w.used < limit && warnedFor !== w.resetsAt) {
+		warnedFor = w.resetsAt;
+		playSound("alert");
+		pushStatus({ text: `Achtung: Nur noch ${Math.round(100 - w.used)} % von deinem 5-Stunden-Limit frei.`, ok: false });
+	}
+	hub.emit("change"); // Status-Taste zeigt evtl. den Limit-Ring
+});
 
 // ---------- Live-Status fürs Menü ----------
 
@@ -100,6 +136,7 @@ function pushStatus(message?: { text: string; ok: boolean }) {
 		hookInstalled: hookInstalled(),
 		hookPath: hookScriptPath(),
 		globals: hub.globals,
+		quietNow: inQuietHours(),
 		history: recent(40),
 		stats: { today: stats("today"), week: stats("week"), all: stats("all") },
 		limits: getLimits(),
@@ -199,7 +236,7 @@ streamDeck.ui.onSendToPlugin<JsonObject>(async (ev) => {
 				return pushStatus({ text: `Alle 3 Tests erledigt (${results.length})`, ok: true });
 			}
 			case "sound":
-				playSound(String(p.sound ?? hub.globals.sound));
+				playSound(String(p.sound ?? hub.globals.sound), true);
 				return;
 			case "pause":
 				hub.globals = { ...hub.globals, paused: !!p.value };

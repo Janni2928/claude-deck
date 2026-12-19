@@ -44,6 +44,18 @@ export interface GlobalSettings {
 	theme: ThemeName;
 	sound: string;
 	paused: boolean;
+	/** Ton alle N Sekunden wiederholen, solange eine Anfrage wartet (0 = aus). */
+	soundRepeat: number;
+	/** Ton, wenn Claude fertig ist oder auf dich wartet. */
+	doneSound: string;
+	/** Ruhezeit: in diesem Zeitraum keine Töne. */
+	quietEnabled: boolean;
+	quietFrom: number;
+	quietTo: number;
+	/** Was nach Ablauf der Wartezeit passiert: an Claude zurückgeben oder ablehnen. */
+	timeoutAction: "ask" | "deny";
+	/** Warnen, wenn vom 5-h-Limit weniger als N % frei sind (0 = aus). */
+	limitWarn: number;
 	[key: string]: string | number | boolean;
 }
 
@@ -58,6 +70,13 @@ export const DEFAULT_GLOBALS: GlobalSettings = {
 	theme: "claude",
 	sound: "soft",
 	paused: false,
+	soundRepeat: 0,
+	doneSound: "off",
+	quietEnabled: false,
+	quietFrom: 22,
+	quietTo: 7,
+	timeoutAction: "ask",
+	limitWarn: 20,
 };
 
 /** Infos, an denen Claude gerade arbeitet (für die Status-Taste). */
@@ -111,7 +130,11 @@ class Hub extends EventEmitter {
 			const createdAt = Date.now();
 			const deadline = createdAt + Math.max(1, timeoutSec) * 1000;
 			let settled = false;
-			const timer = setTimeout(() => finish({ behavior: "ask" }, "timeout"), deadline - createdAt);
+			// Zeit abgelaufen: je nach Einstellung an Claude zurückgeben (Standard) oder ablehnen.
+			const timer = setTimeout(
+				() => finish(this.globals.timeoutAction === "deny" ? { behavior: "deny" } : { behavior: "ask" }, "timeout"),
+				deadline - createdAt,
+			);
 			const request: PendingRequest = { ...input, id, createdAt, deadline, resolve: (d, o) => finish(d, o) };
 			const finish = (decision: Decision, outcome: Outcome) => {
 				if (settled) return;

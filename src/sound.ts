@@ -13,9 +13,20 @@ export const SOUNDS: Record<string, { win: string; mac: string; label: string }>
 
 let last = 0;
 
-export function playSound(name = hub.globals.sound): void {
+/** Liegt die Uhrzeit in der Ruhezeit? (z. B. 22 → 7 Uhr geht über Mitternacht) */
+export function inQuietHours(now = new Date(), g = hub.globals): boolean {
+	if (!g.quietEnabled) return false;
+	const h = now.getHours();
+	const from = Number(g.quietFrom), to = Number(g.quietTo);
+	if (from === to) return false;
+	return from < to ? h >= from && h < to : h >= from || h < to;
+}
+
+/** preview = im Menü vorhören (klingt auch in der Ruhezeit). */
+export function playSound(name = hub.globals.sound, preview = false): void {
 	const s = SOUNDS[name];
 	if (!s || name === "off") return;
+	if (!preview && inQuietHours()) return;
 	// Nicht zu oft hintereinander klingeln.
 	if (Date.now() - last < 1500) return;
 	last = Date.now();

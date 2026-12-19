@@ -108,7 +108,11 @@ function out(decision) {
 		} else if (res && res.decision === "deny") {
 			out({
 				behavior: "deny",
-				message: res.interrupt ? "Über das Stream Deck abgelehnt und gestoppt." : "Über das Stream Deck abgelehnt.",
+				message: res.timeout
+					? "Keine Antwort am Stream Deck – nach Ablauf der Wartezeit automatisch abgelehnt."
+					: res.interrupt
+						? "Über das Stream Deck abgelehnt und gestoppt."
+						: "Über das Stream Deck abgelehnt.",
 				...(res.interrupt ? { interrupt: true } : {}),
 			});
 		}

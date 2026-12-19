@@ -13,6 +13,8 @@ const BASE = {
 	holdAction: "none",
 	statsRange: "today",
 	usageRange: "limit",
+	idleView: "logo",
+	limitShow: "free",
 };
 const KIND_DEFAULTS = {
 	usage: { pressAction: "none", holdAction: "none" },
@@ -37,6 +39,13 @@ const GLOBAL_DEFAULTS = {
 	theme: "claude",
 	sound: "soft",
 	paused: false,
+	soundRepeat: 0,
+	doneSound: "off",
+	quietEnabled: false,
+	quietFrom: 22,
+	quietTo: 7,
+	timeoutAction: "ask",
+	limitWarn: 20,
 };
 
 const KEY_INFO = {
@@ -128,11 +137,18 @@ $("#themes").innerHTML = Object.entries(THEMES)
 	.join("");
 
 function buildSounds() {
-	$("#sounds").innerHTML = Object.entries(sounds)
+	const html = Object.entries(sounds)
 		.map(([k, label]) => `<button data-value="${k}">${icon(k === "off" ? "i-x" : "i-sound")}<span>${label}</span></button>`)
 		.join("");
+	$("#sounds").innerHTML = html;
+	$("#doneSounds").innerHTML = html;
 }
 buildSounds();
+
+// Stunden für die Ruhezeit
+const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, "0")}:00</option>`).join("");
+$("#quietFrom").innerHTML = hours;
+$("#quietTo").innerHTML = hours;
 
 // ---------- Theme anwenden ----------
 
@@ -234,6 +250,21 @@ function renderAll() {
 	pb.querySelector("span").textContent = globals.paused ? "Pausiert" : "Pause";
 	setControl($("#statRange"), statRange);
 	setControl($("#usageRange"), uRange);
+
+	// Neue Einstellungen
+	document.body.classList.toggle("quiet-on", !!globals.quietEnabled);
+	document.body.classList.toggle("idle-limit", keySettings.idleView === "limit");
+	const qs = $("#quietState");
+	const quietNow = !!(last && last.quietNow);
+	qs.textContent = globals.quietEnabled ? (quietNow ? "Ruhezeit aktiv" : `stumm ${pad(globals.quietFrom)}–${pad(globals.quietTo)} Uhr`) : "";
+	qs.className = "state" + (quietNow && globals.quietEnabled ? " moon" : "");
+	$("#timeoutNote").textContent =
+		globals.timeoutAction === "deny"
+			? `Reagierst du ${globals.timeoutSec} s lang nicht, wird die Anfrage abgelehnt – Claude macht dann ohne diesen Schritt weiter.`
+			: `Reagierst du ${globals.timeoutSec} s lang nicht, zeigt Claude seinen eigenen Freigabe-Dialog.`;
+}
+function pad(h) {
+	return String(Number(h) || 0).padStart(2, "0");
 }
 
 function setControl(el, value) {
@@ -268,7 +299,7 @@ function bind(attr, store, save) {
 				const b = e.target.closest("button");
 				if (!b) return;
 				store()[key] = b.dataset.value;
-				if (key === "sound") {
+				if (key === "sound" || key === "doneSound") {
 					toPlugin({ cmd: "sound", sound: b.dataset.value });
 					b.classList.remove("playing");
 					void b.offsetWidth;
@@ -280,6 +311,7 @@ function bind(attr, store, save) {
 		} else if (el.type === "checkbox") {
 			el.addEventListener("change", () => {
 				store()[key] = el.checked;
+				renderAll();
 				save();
 			});
 		} else if (el.type === "range" || el.type === "number") {
@@ -290,7 +322,8 @@ function bind(attr, store, save) {
 			el.addEventListener("change", save);
 		} else {
 			el.addEventListener("change", () => {
-				store()[key] = el.value;
+				store()[key] = el.tagName === "SELECT" ? Number(el.value) : el.value;
+				renderAll();
 				save();
 			});
 		}

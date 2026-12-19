@@ -87,9 +87,10 @@ function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
 					if (res.writableEnded) return;
 					hub.pending.find((r) => r.id === reqId)?.resolve({ behavior: "ask" }, "claude");
 				});
-				const { decision } = await pending;
+				const { decision, outcome } = await pending;
 				return send(res, 200, {
 					decision: decision.behavior,
+					...(outcome === "timeout" ? { timeout: true } : {}),
 					...(decision.behavior === "allow" && decision.always ? { updatedPermissions: suggestions } : {}),
 					...(decision.behavior === "deny" && decision.interrupt ? { interrupt: true } : {}),
 				});
